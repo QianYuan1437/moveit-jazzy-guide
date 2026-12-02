@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="从 ROS 2 Jazzy 开始，用 Panda 机械臂学习 MoveIt 2、RViz、碰撞检测与机器人配置。">
+<title>MoveIt 2 学习手册 · ROS 2 Jazzy</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./guide.js"></script>
+</head>
+<body>
+<a class="skip" href="#lessons">跳到课程</a>
+<header class="bar"><a href="./" class="brand">MoveIt <span>2</span> 学习手册</a><nav aria-label="页面导航"><a href="#lessons">课程</a><a href="#troubleshoot">排查</a><a href="#references">资料</a></nav></header>
+<main>
+<section class="hero">
+<div class="intro"><p class="eyebrow">ROS 2 JAZZY / UBUNTU 24.04</p>
+<h1>让机械臂<br>规划第一条路径</h1>
+<p>从 Panda 的 RViz 演示开始，亲手设置目标、验证轨迹，理解 MoveIt 2 如何连接机器人模型、规划场景和控制器。</p>
+<a class="primary" href="#setup">开始第一课 <span aria-hidden="true">↘</span></a></div>
+<figure class="flow"><figcaption>一次运动规划的数据流</figcaption>
+<div><small>01</small><strong>RViz</strong><span>指定起点与目标</span></div>
+<div><small>02</small><strong>move_group</strong><span>结合场景与约束搜索路径</span></div>
+<div><small>03</small><strong>ros2_control</strong><span>执行关节轨迹并反馈状态</span></div>
+</figure>
+</section>
+<div class="layout" id="lessons">
+<aside><nav aria-label="课程目录"><h2>学习路线</h2><a href="#setup">01 · Jazzy 环境</a><a href="#rviz">02 · RViz 规划</a><a href="#scene">03 · 场景与碰撞</a><a href="#api">04 · C++ 与源码</a><a href="#robot">05 · 配置自己的机器人</a><a href="#source">06 · 源码构建</a><p id="progress" aria-live="polite"></p></nav></aside>
+<div class="lessons">
+<section id="setup">
+<p class="eyebrow">01 / 环境</p><h2>准备 ROS 2 Jazzy</h2>
+<p>在 Ubuntu 24.04 的 Bash 中加载 Jazzy 环境。每开一个终端，都需要重新加载。已有 Jazzy 的电脑可直接执行下面的检查。</p>
+<pre><code>source /opt/ros/jazzy/setup.bash
+printenv ROS_DISTRO
+ros2 pkg prefix rviz2</code></pre>
+<p>预期看到 <code>jazzy</code> 与 RViz 的安装前缀。接着安装 MoveIt 2 和 Panda 演示配置。</p>
+<pre><code>sudo apt update
+sudo apt install ros-jazzy-moveit ros-jazzy-moveit-resources-panda-moveit-config
+ros2 pkg prefix moveit_ros_move_group
+ros2 pkg prefix moveit_resources_panda_moveit_config</code></pre>
+<p>如果缺少 Jazzy，可以先按官方 Debian 安装指南安装 <code>ros-jazzy-desktop</code>。<a href="https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html">ROS 2 Jazzy 安装指南</a></p>
+<label><input type="checkbox" data-lesson="setup"> 已确认 MoveIt 和 Panda 配置包可见</label>
+</section>
+<section id="rviz">
+<p class="eyebrow">02 / 快速入门</p><h2>在 RViz 规划第一条轨迹</h2>
+<pre><code>source /opt/ros/jazzy/setup.bash
+ros2 launch moveit_resources_panda_moveit_config demo.launch.py</code></pre>
+<ol><li>在 MotionPlanning 面板的 Planning 选项卡选择 <code>panda_arm</code>。起始状态选 <code>&lt;current&gt;</code>。</li><li>将末端目标的交互标记拖动一小段。目标也可从 Goal State 的命名姿态中选择。</li><li>点 <strong>Plan</strong>，观察轨迹预览。再点 <strong>Execute</strong>，观察机器人当前状态更新。这个演示默认使用模拟硬件。</li><li>换一个方向和距离重复练习。拖动箭头改变位置，拖动圆环改变朝向，比较两种改变对求解的影响。</li></ol>
+<p>保持 RViz 启动，在另一个终端查看 ROS 图。控制器进入 <code>active</code> 状态后，<code>/joint_states</code> 应持续发布关节状态。</p>
+<pre><code>source /opt/ros/jazzy/setup.bash
+ros2 node list
+ros2 action list -t
+ros2 control list_controllers
+ros2 topic echo /joint_states --once</code></pre>
+<label><input type="checkbox" data-lesson="rviz"> 已规划并执行一条 Panda 轨迹</label>
+</section>
+<section id="scene">
+<p class="eyebrow">03 / 碰撞</p><h2>把障碍物加入规划场景</h2>
+<p>规划场景包含机器人当前状态、环境碰撞物体和碰撞规则。规划器用它评估候选姿态与路径。这个实验复用上一节的 RViz 会话。</p>
+<ol><li>先选一个已成功的目标，用 <strong>Plan</strong> 预览基线轨迹。</li><li>在 MotionPlanning 的 Scene Objects 中添加 Box。将盒子移到机械臂末端目标附近，避开当前机器人姿态，随后通过 <strong>Publish Current Scene</strong> 同步场景。</li><li>保持相同目标再次尝试。盒子挡住路径时，观察规划器是否绕行。盒子占据末端目标时，观察目标碰撞或规划失败。</li><li>移除盒子并发布场景，再次规划以对比。每次记录起点、目标、障碍物位置和规划结果。</li></ol>
+<p>RViz 的 Grid 和 Marker 显示可用于参考。要参与碰撞检测，物体应进入 Planning Scene。</p>
+<label><input type="checkbox" data-lesson="scene"> 已对比加入和移除障碍物的结果</label>
+</section>
+<section id="api">
+<p class="eyebrow">04 / API</p><h2>从 RViz 操作走到 C++</h2>
+<p>阅读官方 <code>MoveGroupInterface</code> 示例，先找 <code>setPoseTarget()</code>、<code>plan()</code> 和 <code>execute()</code> 三个调用。脚本由图形界面改成代码后，规划组、目标和规划结果仍由 MoveIt 处理。</p>
+<ol><li>保留 RViz 演示运行。在独立的 colcon 工作区按官方首个 C++ 项目建包，并以 <code>panda_arm</code> 初始化接口。</li><li>先用命名目标 <code>ready</code>，调用 <code>plan()</code> 并记录返回码。确认工作后再像官方示例一样传入带参考坐标系的位姿目标。</li><li>仅在规划成功后执行轨迹。试一个不可达目标，确认程序报告失败并跳过执行。</li></ol>
+<pre><code>cd ~/Code/moveit2
+rg -n 'MoveGroupInterface::(plan|execute)' moveit_ros
+rg -n 'isStateColliding' moveit_core/planning_scene</code></pre>
+<p><a href="https://moveit.picknik.ai/main/doc/tutorials/your_first_project/your_first_project.html">官方第一个 C++ 项目</a> · <a href="https://moveit.picknik.ai/main/doc/examples/move_group_interface/move_group_interface_tutorial.html">Move Group Interface 示例</a></p>
+<label><input type="checkbox" data-lesson="api"> 已找到规划和执行入口，并试过规划失败的分支</label>
+</section>
+<section id="robot">
+<p class="eyebrow">05 / 机器人</p><h2>从已有 URDF 生成 MoveIt 配置</h2>
+<pre><code>source /opt/ros/jazzy/setup.bash
+ros2 launch moveit_setup_assistant setup_assistant.launch.py</code></pre>
+<ol><li>导入 URDF 或 xacro，检查模型、关节限制与碰撞几何。运行自碰撞矩阵生成器并查看结果。</li><li>在 Planning Groups 定义机械臂的链或关节列表。配置基座与末端链接、运动学求解器以及常用命名姿态。按模型需要设置虚拟关节和末端执行器。</li><li>生成配置包，检查 SRDF、<code>kinematics.yaml</code>、<code>joint_limits.yaml</code> 和控制器配置。控制器的关节列表、动作命名空间应匹配 ros2_control。</li><li>在独立工作区构建该配置包。先用 mock hardware 启动生成的演示，验证关节状态、TF、规划和执行。</li></ol>
+<p><a href="https://moveit.picknik.ai/main/doc/examples/setup_assistant/setup_assistant_tutorial.html">MoveIt Setup Assistant 官方教程</a></p>
+<label><input type="checkbox" data-lesson="robot"> 已生成配置包并验证模拟规划</label>
+</section>
+<section id="source">
+<p class="eyebrow">06 / 源码</p><h2>阅读 Jazzy 分支并按需构建</h2>
+<p><code>~/Code/moveit2</code> 对应稳定的 <code>jazzy</code> 分支。<code>~/Code/moveit2_tutorials</code> 对应官方 <code>main</code>，可查阅 RST 文档与示例，构建前需要核对依赖和 API 版本。</p>
+<p>准备好 <code>colcon</code>、<code>vcs</code> 和已初始化的 <code>rosdep</code> 后，在独立工作区放一份 MoveIt 核心仓库。从干净的 Jazzy 终端执行。</p>
+<pre><code>source /opt/ros/jazzy/setup.bash
+mkdir -p ~/Code/ws_moveit_jazzy/src
+cd ~/Code/ws_moveit_jazzy/src
+git clone -b jazzy https://github.com/moveit/moveit2.git
+for manifest in moveit2/moveit2.repos moveit2/moveit2_jazzy.repos; do
+  if [ -f "$manifest" ]; then
+    vcs import &lt; "$manifest" || break
+  fi
+done</code></pre>
+<p>确认依赖仓库导入成功后，再安装系统依赖并编译。如果机器内存紧张，可减少并行度。</p>
+<pre><code>cd ~/Code/ws_moveit_jazzy
+rosdep update
+rosdep install --from-paths src --ignore-src --rosdistro jazzy -y
+colcon build --parallel-workers 2 --cmake-args -DCMAKE_BUILD_TYPE=Release</code></pre>
+<p>成功后，在新终端依次加载 Jazzy 和工作区的 <code>install/setup.bash</code>，再用 <code>ros2 pkg prefix moveit_core</code> 确认当前使用工作区版本。</p>
+<label><input type="checkbox" data-lesson="source"> 已构建并确认 MoveIt 工作区覆盖层生效</label>
+</section>
+<section id="troubleshoot">
+<h2>常见问题</h2>
+<details><summary>找不到包或 ROS_DISTRO 不对</summary><p>新开一个终端，加载 <code>/opt/ros/jazzy/setup.bash</code>，再用 <code>ros2 pkg prefix</code> 检查报错中的包。若前缀指向旧工作区，检查 shell 启动文件中是否加载了其他 ROS 版本。</p></details>
+<details><summary>目标拖得动，点 Plan 却失败</summary><p>先改用离当前位置近的有效姿态。检查规划组、目标朝向、关节限制与场景碰撞。关注 <code>move_group</code> 日志中的逆运动学或碰撞提示。</p></details>
+<details><summary>能规划，执行却失败或机器人状态不刷新</summary><p>用 <code>ros2 control list_controllers</code> 检查臂控制器是否 active，用 <code>ros2 action list -t</code> 检查 FollowJointTrajectory 动作是否存在，再查 <code>/joint_states</code> 反馈和执行日志。</p></details>
+<details><summary>RViz 无法连接显示器</summary><p>在本机图形桌面终端启动。SSH 会话需要配置图形转发或改用本机桌面，必要时检查 <code>DISPLAY</code> 与 OpenGL 日志。</p></details>
+</section>
+<section id="references">
+<h2>官方资料</h2>
+<ul><li><a href="https://github.com/moveit/moveit2/tree/jazzy">MoveIt 2 · Jazzy 源码</a></li><li><a href="https://github.com/moveit/moveit2_tutorials">MoveIt 2 · 教程仓库</a></li><li><a href="https://moveit.ai/install-moveit2/binary/">MoveIt 2 · 二进制安装</a> / <a href="https://moveit.ai/install-moveit2/source/">源码安装</a></li><li><a href="https://moveit.picknik.ai/main/doc/tutorials/quickstart_in_rviz/quickstart_in_rviz_tutorial.html">MoveIt 2 · RViz 快速入门</a></li></ul>
+</section>
+</div>
+</div>
+</main>
+<footer>MoveIt 2 学习手册 <a href="#lessons">回到目录 ↑</a></footer>
+</body>
+</html>
