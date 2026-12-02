@@ -32,9 +32,11 @@
 <pre><code>source /opt/ros/jazzy/setup.bash
 printenv ROS_DISTRO
 ros2 pkg prefix rviz2</code></pre>
-<p>预期看到 <code>jazzy</code> 与 RViz 的安装前缀。接着安装 MoveIt 2 和 Panda 演示配置。</p>
+<p>预期看到 <code>jazzy</code> 与 RViz 的安装前缀。接着安装 MoveIt 2 、Panda 演示配置，以及模拟执行需要的控制器和命令行工具。</p>
 <pre><code>sudo apt update
-sudo apt install ros-jazzy-moveit ros-jazzy-moveit-resources-panda-moveit-config
+sudo apt install ros-jazzy-moveit ros-jazzy-moveit-resources-panda-moveit-config \
+  ros-jazzy-joint-trajectory-controller ros-jazzy-joint-state-broadcaster \
+  ros-jazzy-ros2controlcli
 ros2 pkg prefix moveit_ros_move_group
 ros2 pkg prefix moveit_resources_panda_moveit_config</code></pre>
 <p>如果缺少 Jazzy，可以先按官方 Debian 安装指南安装 <code>ros-jazzy-desktop</code>。<a href="https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html">ROS 2 Jazzy 安装指南</a></p>
