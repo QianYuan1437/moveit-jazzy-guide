@@ -43,7 +43,23 @@
 <iframe id="lab-embed" title="Panda 与 xMate SR3-C 网页机械臂实验室" src="./lab/?embed=1" loading="lazy"></iframe>
 </section>
 <div class="layout" id="lessons">
-<aside><nav aria-label="课程目录"><h2>学习路线</h2><a href="#setup">01 · Jazzy 环境</a><a href="#rviz">02 · RViz 规划</a><a href="#scene">03 · 场景与碰撞</a><a href="#api">04 · C++ 与源码</a><a href="#robot">05 · 配置自己的机器人</a><a href="#source">06 · 源码构建</a><a href="#capstone">07 · 综合实验</a><p id="progress" aria-live="polite"></p></nav></aside>
+<aside class="course-sidebar"><details open id="course-menu">
+<summary>学习路线</summary>
+<nav aria-label="课程目录">
+<div class="route-progress"><p id="progress" aria-live="polite"></p><progress id="progress-bar" max="7" value="0" aria-label="课程进度"></progress></div>
+<div class="route-group" aria-label="基础">
+<span class="route-heading">基础</span>
+<a href="#setup">Jazzy 环境</a><a href="#rviz">RViz 运动规划</a><a href="#scene">规划场景与碰撞</a>
+</div>
+<div class="route-group" aria-label="实践">
+<span class="route-heading">实践</span>
+<a href="#api">MoveIt C++ 接口</a><a href="#robot">机器人配置</a><a href="#source">源码与工作区</a><a href="#capstone">综合实验</a>
+</div>
+<div class="route-group" aria-label="参考">
+<span class="route-heading">参考</span>
+<a href="#troubleshoot">常见问题</a><a href="#references">来源与延伸阅读</a>
+</div>
+</nav></details></aside>
 <div class="lessons">
 <section id="setup">
 <p class="eyebrow">01 / 环境</p><h2>准备 ROS 2 Jazzy</h2>
@@ -51,7 +67,7 @@
 
 <h3 id="setup-terminal">1.1 用干净的 Bash 终端检查版本</h3>
 <p>Ubuntu 上的 ROS 二进制包默认位于 <code>/opt/ros/</code>。<code>setup.bash</code> 会为当前终端配置包搜索路径、共享库和 Python 模块搜索路径。每次新开终端都要加载一次。以前构建过其他 ROS 工作区时，先用 <code>AMENT_PREFIX_PATH</code> 检查是否被 shell 启动文件自动加载。</p>
-<pre><code>lsb_release -ds
+<pre data-language="Bash"><code>lsb_release -ds
 ls /opt/ros
 source /opt/ros/jazzy/setup.bash
 printf '%s\n' "$ROS_DISTRO" "$AMENT_PREFIX_PATH"
@@ -60,7 +76,7 @@ ros2 pkg prefix rviz2</code></pre>
 
 <h3 id="setup-packages">1.2 装齐 Panda 演示所需软件</h3>
 <p>本机首课用 apt 安装的 Jazzy 发行包。系统包提供可立即运行的节点，<code>~/Code/moveit2</code> 里的 Git 仓库则用于查源码。两者可同时存在。<code>apt</code> 安装命令可以重复运行，已安装的软件包会显示当前版本。</p>
-<pre><code>sudo apt update
+<pre data-language="Bash"><code>sudo apt update
 sudo apt install ros-jazzy-moveit \
   ros-jazzy-moveit-resources-panda-moveit-config \
   ros-jazzy-joint-trajectory-controller ros-jazzy-joint-state-broadcaster \
@@ -78,7 +94,7 @@ done</code></pre>
 </ul>
 
 <h3 id="setup-verify">1.3 找到实际运行的启动文件</h3>
-<pre><code>panda_share="$(ros2 pkg prefix --share moveit_resources_panda_moveit_config)"
+<pre data-language="Bash"><code>panda_share="$(ros2 pkg prefix --share moveit_resources_panda_moveit_config)"
 ls "$panda_share/launch" "$panda_share/config"
 ros2 launch moveit_resources_panda_moveit_config demo.launch.py --show-args
 dpkg-query -W ros-jazzy-moveit ros-jazzy-moveit-resources-panda-moveit-config</code></pre>
@@ -93,7 +109,7 @@ dpkg-query -W ros-jazzy-moveit ros-jazzy-moveit-resources-panda-moveit-config</c
 
 <h3 id="rviz-bringup">2.1 启动 Panda 并认识各节点</h3>
 <p>下文把启动演示的窗口叫作终端 A，把运行检查命令的窗口叫作终端 B。两者都加载 Jazzy。示例使用同一个本地 ROS Domain，便于在一台电脑上隔离实验。后续终端都用相同的两条 <code>export</code> 命令。</p>
-<pre><code>source /opt/ros/jazzy/setup.bash
+<pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=42
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 launch moveit_resources_panda_moveit_config demo.launch.py \
@@ -119,7 +135,7 @@ ros2 launch moveit_resources_panda_moveit_config demo.launch.py \
 
 <h3 id="rviz-inspect">2.3 在终端 B 对照验证</h3>
 <p class="lab-crosslink">在<a href="./lab/#fk">正运动学实验</a>移动单个关节，观察 TCP 变化，再与下方 ROS TF 输出对照。两者的末端偏移定义可能不同。</p>
-<pre><code>source /opt/ros/jazzy/setup.bash
+<pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=42
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 node list
@@ -153,13 +169,13 @@ ros2 run tf2_ros tf2_echo panda_link0 panda_link8</code></pre>
 
 <h3 id="scene-service">3.3 用服务验证一次可重复的碰撞</h3>
 <p>本页附带 <a href="./examples/scene_probe.py" download>scene_probe.py</a>。先清掉上一小节手动添加的物体，然后保持 Panda 静止。脚本读一次完整关节状态，通过 <code>/compute_fk</code> 求出 <code>panda_hand</code> 的位姿，再把一个 18 cm 盒子放在这个位置。前后三次调用 <code>/check_state_validity</code> 的输入关节角相同，差异来自场景。</p>
-<pre><code>source /opt/ros/jazzy/setup.bash
+<pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=42
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 cd ~/Code/moveit-jazzy-guide
 /usr/bin/python3 docs/examples/scene_probe.py 5</code></pre>
 <p>参数 <code>5</code> 让障碍物留在场景约五秒，便于切回 RViz 观察。预期输出 <code>Before: valid=True</code>、<code>With box: valid=False</code> 和接触链节名称，最后是 <code>After removal: valid=True</code>。脚本在结束前删除自己的物体。若被强制终止，重启模拟演示可清空临时场景。</p>
-<pre><code>ros2 service type /apply_planning_scene
+<pre data-language="Bash"><code>ros2 service type /apply_planning_scene
 ros2 interface show moveit_msgs/srv/GetStateValidity</code></pre>
 <details><summary>进一步理解场景增量与附着物</summary><p><code>scene.is_diff</code> 表示这次请求是在现有场景上加减内容。物体以 <code>id</code> 区分，<code>ADD</code> 写入带坐标系的几何和位姿，<code>REMOVE</code> 用同一个 ID 清理。抓取时可把物体附着到末端链接，让物体跟着机器人移动并参与后续碰撞检测。<code>touch_links</code> 只应包含抓手确实接触物体的链接。</p></details>
 <div class="checkpoints"><strong>验收</strong><p>提交三行碰撞结果，指出接触发生在哪两个物体之间。解释为什么修改 RViz 的普通 Marker 或 Grid 不会改变运动规划。</p></div>
@@ -173,7 +189,7 @@ ros2 interface show moveit_msgs/srv/GetStateValidity</code></pre>
 <p>示例参考官方 Move Group Interface 的节点、执行器和接口用法，缩减为只改变 <code>panda_joint1</code> 的练习。本站提供完整源码、launch 文件、CMake 配置与包依赖。GitHub Pages 的每个文件都可以直接下载。</p>
 <ul class="file-list"><li><a href="./examples/jazzy_panda_lab/src/plan_panda.cpp" download>plan_panda.cpp</a> · 读取状态、生成目标、规划与执行</li><li><a href="./examples/jazzy_panda_lab/launch/plan.launch.py" download>plan.launch.py</a> · 注入 Panda 模型和参数</li><li><a href="./examples/jazzy_panda_lab/CMakeLists.txt" download>CMakeLists.txt</a> · 构建和安装节点</li><li><a href="./examples/jazzy_panda_lab/package.xml" download>package.xml</a> · 声明构建与运行依赖</li></ul>
 <p>本机已有网页仓库，可直接把示例复制到学习工作区。其他电脑可先用 <code>git clone https://github.com/QianYuan1437/moveit-jazzy-guide.git ~/Code/moveit-jazzy-guide</code> 获取完整示例。首次使用 colcon 的机器先安装 <code>build-essential</code> 和 <code>python3-colcon-common-extensions</code>。</p>
-<pre><code>source /opt/ros/jazzy/setup.bash
+<pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 mkdir -p ~/Code/ws_panda_lab/src
 cp -a ~/Code/moveit-jazzy-guide/docs/examples/jazzy_panda_lab \
   ~/Code/ws_panda_lab/src/
@@ -187,7 +203,7 @@ ros2 pkg prefix jazzy_panda_lab</code></pre>
 <h3 id="api-run">4.2 运行三个有区分度的实验</h3>
 <p class="lab-crosslink">可以先在<a href="./lab/#trajectory">轨迹回放</a>加载本机 Panda Jazzy 录制，拖动时间线核对时间戳、J1 变化与三维路径。</p>
 <p>终端 A 保持 Panda 模拟运行。终端 B 加载系统环境与示例工作区，并使用与 A 相同的域和发现范围。</p>
-<pre><code>source /opt/ros/jazzy/setup.bash
+<pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 source ~/Code/ws_panda_lab/install/setup.bash
 export ROS_DOMAIN_ID=42
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
@@ -209,11 +225,11 @@ ros2 launch jazzy_panda_lab plan.launch.py delta:=5.0</code></pre>
 <li><code>plan()</code> 请求 MoveIt 搜索路径并生成带时间戳的轨迹。程序检查返回码和轨迹点，再决定是否调用 <code>execute()</code>。执行前若机器人已被其他客户端移动，原轨迹的起点可能与当前关节状态不匹配，应重新规划。</li>
 </ol>
 <p>下面是示例调用计划与执行的关键几行。完整节点还检查目标限位、空轨迹与执行返回码。</p>
-<pre><code>moveit::planning_interface::MoveGroupInterface::Plan plan;
+<pre data-language="C++"><code>moveit::planning_interface::MoveGroupInterface::Plan plan;
 const auto result = arm.plan(plan);
 if (result == moveit::core::MoveItErrorCode::SUCCESS &amp;&amp; execute)
   arm.execute(plan);</code></pre>
-<pre><code>cd ~/Code/moveit2
+<pre data-language="Bash"><code>cd ~/Code/moveit2
 rg -n 'MoveGroupInterface::(plan|execute)' moveit_ros/planning_interface
 rg -n 'isStateColliding' moveit_core/planning_scene
 ros2 interface show moveit_msgs/action/MoveGroup</code></pre>
@@ -229,7 +245,7 @@ ros2 interface show moveit_msgs/action/MoveGroup</code></pre>
 
 <h3 id="robot-files">5.1 先拆开一份能跑的配置</h3>
 <p class="lab-crosslink">在<a href="./lab/?robot=sr3#fk">SR3-C 正运动学视图</a>和 Panda 之间切换，比较关节数量、限位与末端坐标。</p>
-<pre><code>source /opt/ros/jazzy/setup.bash
+<pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 panda_share="$(ros2 pkg prefix --share moveit_resources_panda_moveit_config)"
 ls "$panda_share/config"
 sed -n '1,35p' "$panda_share/config/panda.srdf"
@@ -247,7 +263,7 @@ cat "$panda_share/config/gripper_moveit_controllers.yaml"</code></pre>
 
 <h3 id="robot-assistant">5.2 按顺序填 Setup Assistant</h3>
 <p>先退出之前的 Panda demo，避免同一 ROS Domain 内存在两个 <code>move_group</code>。这次用 Panda 示例的机械结构，生成一个独立包 <code>panda_practice_moveit_config</code>。若你已有自己的 URDF，可以在相同步骤换成自己的模型。</p>
-<pre><code>source /opt/ros/jazzy/setup.bash
+<pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=42
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 mkdir -p ~/Code/ws_robot_config/src
@@ -263,7 +279,7 @@ ros2 launch moveit_setup_assistant setup_assistant.launch.py</code></pre>
 </ol>
 
 <h3 id="robot-test">5.3 构建、启动并按层验证</h3>
-<pre><code>source /opt/ros/jazzy/setup.bash
+<pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 cd ~/Code/ws_robot_config
 rosdep check --from-paths src --ignore-src --rosdistro jazzy
 colcon build --symlink-install --packages-select panda_practice_moveit_config \
@@ -294,7 +310,7 @@ ros2 launch panda_practice_moveit_config demo.launch.py</code></pre>
 <tr><td><code>moveit_core/planning_scene</code></td><td>怎样把当前状态、环境几何与约束传给碰撞检测？</td></tr>
 <tr><td><code>moveit_planners/ompl</code></td><td>OMPL 如何选择规划上下文，怎样调用状态有效性检查？</td></tr>
 </tbody></table>
-<pre><code>cd ~/Code/moveit2
+<pre data-language="Bash"><code>cd ~/Code/moveit2
 git status -sb
 git log -1 --oneline
 rg -n 'MoveGroupMoveAction::|computePlan' moveit_ros/move_group/src
@@ -306,7 +322,7 @@ ls doc/examples/move_group_interface/{src,launch}</code></pre>
 
 <h3 id="source-build">6.2 在独立工作区构建 Jazzy</h3>
 <p>只运行前五课可以继续使用 apt 版。需要改动 MoveIt C++、调试插件或验证回补补丁时，再建源码覆盖层。在新终端仅加载 <code>/opt/ros/jazzy</code>，检查磁盘和内存后运行。</p>
-<pre><code>sudo apt install build-essential git python3-colcon-common-extensions \
+<pre data-language="Bash"><code>sudo apt install build-essential git python3-colcon-common-extensions \
   python3-rosdep python3-vcstool
 if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
   sudo rosdep init
@@ -323,7 +339,7 @@ for manifest in moveit2/moveit2.repos moveit2/moveit2_jazzy.repos; do
 done
 vcs status</code></pre>
 <p>先确认 <code>vcs import</code> 没有报错且 manifest 中的仓库都已出现。网络失败时可从当前目录重试对应 manifest。然后先向 rosdep 提供完整的 <code>src</code> 包图，再进入编译。</p>
-<pre><code>cd ~/Code/ws_moveit_jazzy
+<pre data-language="Bash"><code>cd ~/Code/ws_moveit_jazzy
 rosdep install --from-paths src --ignore-src --rosdistro jazzy -y
 colcon list
 CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --parallel-workers 1 \
@@ -332,7 +348,7 @@ CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --parallel-workers 1 \
 <p>第一次构建较耗时。本机可先用一个 colcon worker 降低峰值内存。<code>BUILD_TESTING=OFF</code> 适合仅运行演示，开发并修改核心代码时应开启测试，按改动包构建和验证。若 colcon 报覆盖系统同名包，先确认待覆盖的是预期的 Jazzy 源码以及依赖版本，再按它给出的包列表决定是否显式允许覆盖。若编译器被系统杀掉，查看内存和交换空间，必要时将 CMake 并行数降为 1。</p>
 
 <h3 id="source-overlay">6.3 验证覆盖层并切回 apt</h3>
-<pre><code>source /opt/ros/jazzy/setup.bash
+<pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 source ~/Code/ws_moveit_jazzy/install/setup.bash
 ros2 pkg prefix moveit_core
 ros2 pkg prefix moveit_ros_move_group</code></pre>
@@ -347,7 +363,7 @@ ros2 pkg prefix moveit_ros_move_group</code></pre>
 
 <h3 id="capstone-baseline">7.1 建立基线并抓取证据</h3>
 <p>先停止旧会话，再按第二课启动原厂 Panda mock demo。这样每次从安装包指定的初始关节状态开始。实验从同一个预设关节状态出发，并使用第四课的 C++ 包作为客户端。</p>
-<pre><code>source /opt/ros/jazzy/setup.bash
+<pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 source ~/Code/ws_panda_lab/install/setup.bash
 export ROS_DOMAIN_ID=42
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
@@ -365,7 +381,7 @@ ros2 launch jazzy_panda_lab plan.launch.py delta:=0.15 | tee ~/Code/panda-run/pl
 <li>等待脚本移除障碍物，并记录 <code>After removal: valid=True</code>。再次运行与基线相同的规划命令，确认恢复。</li>
 <li>调用 C++ launch 并传入 <code>execute:=true</code>，执行结束后把最新的关节状态保存为 <code>end.yaml</code>。将 <code>start.yaml</code> 和 <code>end.yaml</code> 的 <code>name</code> 与 <code>position</code> 一一对照。</li>
 </ol>
-<pre><code>ros2 launch jazzy_panda_lab plan.launch.py delta:=0.15 execute:=true
+<pre data-language="Bash"><code>ros2 launch jazzy_panda_lab plan.launch.py delta:=0.15 execute:=true
 ros2 topic echo /joint_states --once &gt; ~/Code/panda-run/end.yaml</code></pre>
 
 <h3 id="capstone-report">7.3 用一张表写实验结论</h3>
@@ -399,6 +415,7 @@ ros2 topic echo /joint_states --once &gt; ~/Code/panda-run/end.yaml</code></pre>
 <li>编译环境与发行包 <a href="https://moveit.ai/install-moveit2/source/">MoveIt 源码安装</a> · <a href="https://moveit.ai/install-moveit2/binary/">二进制安装</a></li></ul>
 </section>
 </div>
+<aside class="page-outline" hidden><nav aria-label="本章目录"><h2>本章目录</h2><div id="page-outline-links"></div></nav></aside>
 </div>
 </main>
 <footer>MoveIt 2 学习手册 <a href="#lessons">回到目录 ↑</a></footer>

@@ -12,6 +12,11 @@ try {
 function updateProgress() {
   const count = lessons.filter((lesson) => lesson.checked).length;
   progress.textContent = `已完成 ${count} / ${lessons.length} 课`;
+  document.querySelector('#progress-bar').value = count;
+  for (const lesson of lessons) {
+    const route = document.querySelector(`.route-group a[href="#${lesson.dataset.lesson}"]`);
+    if (route) route.dataset.completed = lesson.checked;
+  }
 }
 
 for (const lesson of lessons) {
@@ -29,49 +34,127 @@ for (const lesson of lessons) {
 
 updateProgress();
 
-if (navigator.clipboard?.writeText) {
-  for (const block of document.querySelectorAll('pre')) {
-    const wrapper = document.createElement('div');
-    wrapper.className = 'snippet';
-    block.before(wrapper);
-    wrapper.append(block);
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = '复制命令';
-    button.addEventListener('click', async () => {
+for (const block of document.querySelectorAll('pre[data-language]')) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'snippet';
+  const toolbar = document.createElement('div');
+  toolbar.className = 'snippet-toolbar';
+  const language = document.createElement('span');
+  language.textContent = block.dataset.language;
+  const actions = document.createElement('div');
+  const wrap = document.createElement('button');
+  wrap.type = 'button';
+  wrap.textContent = '换行';
+  wrap.setAttribute('aria-pressed', 'false');
+  wrap.addEventListener('click', () => {
+    const enabled = wrapper.classList.toggle('is-wrapped');
+    wrap.setAttribute('aria-pressed', enabled);
+  });
+  actions.append(wrap);
+  if (navigator.clipboard?.writeText) {
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = '复制';
+    copy.setAttribute('aria-label', '复制代码');
+    let feedbackTimer;
+    copy.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(block.textContent.trim());
-        button.textContent = '已复制';
+        await navigator.clipboard.writeText(block.querySelector('code').textContent.trim());
+        copy.textContent = '已复制';
       } catch {
-        button.textContent = '请手动复制';
+        copy.textContent = '请手动复制';
       }
+      clearTimeout(feedbackTimer);
+      feedbackTimer = setTimeout(() => { copy.textContent = '复制'; }, 2000);
     });
-    wrapper.append(button);
+    actions.append(copy);
+  }
+  toolbar.append(language, actions);
+  block.before(wrapper);
+  block.tabIndex = 0;
+  block.setAttribute('aria-label', block.dataset.language + ' 代码');
+  wrapper.append(toolbar, block);
+}
+
+const menu = document.querySelector('#course-menu');
+const siteHeader = document.querySelector('.bar');
+const narrow = matchMedia('(max-width: 850px)');
+function sizeMenu() { menu.open = !narrow.matches; }
+sizeMenu();
+narrow.addEventListener('change', sizeMenu);
+
+const pageOutline = document.querySelector('.page-outline');
+const outlineLinks = document.querySelector('#page-outline-links');
+const wideOutline = outlineLinks.parentElement;
+const compactOutline = matchMedia('(max-width: 1100px)');
+const routes = [...menu.querySelectorAll('a[href^="#"]')];
+const chapters = routes.map((route) => document.getElementById(route.hash.slice(1)));
+let renderedChapter;
+let pendingNavigation = false;
+
+for (const route of routes) {
+  route.addEventListener('click', () => {
+    if (narrow.matches) menu.open = false;
+  });
+}
+
+function updateNavigation() {
+  pendingNavigation = false;
+  const anchorTop = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
+  const heading = document.querySelector('.lessons h3[id]');
+  const margin = parseFloat(getComputedStyle(heading).scrollMarginTop);
+  const top = Math.max(siteHeader.offsetHeight + 42, anchorTop + margin + 8);
+  let chapter;
+  for (const candidate of chapters) {
+    if (candidate.getBoundingClientRect().top > top) break;
+    chapter = candidate;
+  }
+  let currentRoute;
+  for (const route of routes) {
+    if (route.hash === '#' + chapter?.id) {
+      route.setAttribute('aria-current', 'location');
+      currentRoute = route;
+    } else route.removeAttribute('aria-current');
+  }
+  const headings = chapter ? [...chapter.querySelectorAll('h3[id]')] : [];
+  if (renderedChapter !== chapter) {
+    renderedChapter = chapter;
+    pageOutline.hidden = headings.length === 0;
+    outlineLinks.replaceChildren(...headings.map((heading) => {
+      const link = document.createElement('a');
+      link.href = '#' + heading.id;
+      link.textContent = heading.textContent;
+      link.addEventListener('click', () => {
+        if (narrow.matches) menu.open = false;
+      });
+      return link;
+    }));
+  }
+  if (compactOutline.matches && currentRoute && headings.length) {
+    if (currentRoute.nextElementSibling !== outlineLinks) currentRoute.after(outlineLinks);
+  } else if (outlineLinks.parentElement !== wideOutline) {
+    wideOutline.append(outlineLinks);
+  }
+  const current = headings.filter((heading) => heading.getBoundingClientRect().top <= top).at(-1);
+  for (const link of outlineLinks.children) {
+    if (link.hash === '#' + current?.id) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
   }
 }
 
-const outline = document.querySelector('aside nav');
-for (const link of outline.querySelectorAll('a[href^="#"]')) {
-  const chapter = document.querySelector(link.getAttribute('href'));
-  const headings = chapter?.querySelectorAll('h3[id]');
-  if (!headings?.length) continue;
-
-  const contents = document.createElement('details');
-  contents.className = 'chapter-outline';
-  const summary = document.createElement('summary');
-  summary.textContent = '本章小节';
-  summary.setAttribute('aria-label', `${link.textContent}的本章小节`);
-  contents.append(summary);
-
-  for (const heading of headings) {
-    const sectionLink = document.createElement('a');
-    sectionLink.href = `#${heading.id}`;
-    sectionLink.textContent = heading.textContent;
-    contents.append(sectionLink);
-  }
-
-  link.after(contents);
+function queueNavigation() {
+  if (pendingNavigation) return;
+  pendingNavigation = true;
+  requestAnimationFrame(updateNavigation);
 }
+window.addEventListener('scroll', queueNavigation, { passive: true });
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--header-height', siteHeader.offsetHeight + 'px');
+  queueNavigation();
+}).observe(siteHeader);
+window.addEventListener('hashchange', queueNavigation);
+compactOutline.addEventListener('change', queueNavigation);
+queueNavigation();
 
 const labEmbed = document.querySelector('#lab-embed');
 window.addEventListener('message', ({ origin, source, data }) => {

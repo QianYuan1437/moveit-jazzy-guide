@@ -9,7 +9,38 @@
   box-sizing: border-box; display: block; width: 100%; background: var(--paper); border: 1px solid var(--line);
   border-radius: 10px; color: var(--ink); font: inherit; font-size: .9rem; padding: .48rem .48rem;
 }
-.lab-page select { margin-top: .25rem; }
+.lab-page select {
+  margin-top: .25rem;
+  appearance: none;
+  border-radius: 12px;
+  padding-inline: .72rem 2rem;
+  color: var(--ink);
+  background-color: var(--elevated);
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: right 15px center, right 10px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+.lab-page select:hover:not(:disabled) { border-color: var(--brand); }
+.lab-page select:disabled { opacity: .55; cursor: default; }
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .lab-page select, .lab-page select::picker(select) { appearance: base-select; }
+  .lab-page select { background: var(--elevated); padding-inline: .72rem; }
+  .lab-page select::picker-icon { color: var(--muted); }
+  .lab-page select::picker(select) {
+    background: var(--elevated);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    padding: .25rem;
+    margin-top: .18rem;
+    box-shadow: 0 6px 22px rgb(0 0 0 / 13%);
+  }
+  .lab-page select option { color: var(--ink); padding: .42rem .6rem; border-radius: 8px; }
+  .lab-page select option:checked, .lab-page select option:hover { background: var(--soft); color: var(--brand); }
+}
 .lab-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .24rem; margin-bottom: 1rem; padding: 4px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; }
 .lab-tabs a { display: block; border-radius: 999px; text-decoration: none; color: var(--muted); text-align: center; padding: .56rem .65rem; font-size: .91rem; }
 .lab-tabs a:hover { color: var(--brand); }
@@ -86,5 +117,6 @@
 .lab-embedded .lab-shell { width: calc(100% - 1.4rem); }
 .lab-embedded .lab-intro { display: flex; justify-content: flex-start; padding: .55rem 0; }
 .lab-embedded .model-label { display: flex; align-items: center; gap: .55rem; margin: 0 !important; }
-.lab-embedded .model-label select { width: auto; margin: 0; }
+.lab-embedded .model-label select { width: auto; min-width: 0; max-width: 100%; margin: 0; }
+.lab-embedded .model-label { min-width: 0; flex-wrap: wrap; }
 .lab-embedded .viewport { height: clamp(285px, 37vw, 520px); }
