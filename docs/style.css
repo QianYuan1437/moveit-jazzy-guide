@@ -57,3 +57,22 @@ footer { color: var(--muted); }
   aside nav { position: static; }
   aside a { display: inline-block; margin-right: .65rem; }
 }
+
+.lesson-goal { background: #e6ecdd; border-left: 4px solid #497848; padding: .65rem 1rem; }
+.lesson-goal strong, .checkpoints > strong { display: block; }
+.lessons h3 { margin: 2rem 0 .5rem; font-size: clamp(1.15rem, 2.2vw, 1.5rem); line-height: 1.4; scroll-margin-top: 1rem; }
+.lesson-figure { margin: 1.3rem 0; }
+.lesson-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+.lesson-figure figcaption { color: var(--muted); font-size: .88rem; margin-top: .4rem; }
+.lessons table { border-collapse: collapse; width: 100%; text-align: left; font-size: .91rem; }
+.lessons th, .lessons td { vertical-align: top; padding: .55rem; border: 1px solid var(--line); overflow-wrap: anywhere; }
+.lessons th { background: #e6ecdd; }
+.checkpoints { border: 1px solid var(--line); border-left: 4px solid #497848; padding: .7rem 1rem; margin-top: 1.4rem; }
+.checkpoints p, .checkpoints ol { margin: .35rem 0 0; }
+.file-list { padding-left: 1.25rem; }
+.chapter-outline { border: 0; padding: 0 0 .45rem .5rem; font-size: .8rem; }
+.chapter-outline summary { color: var(--muted); font-weight: 500; }
+.chapter-outline a { padding: .16rem 0; }
+@media (min-width: 741px) {
+  aside nav { max-height: calc(100vh - 3.2rem); overflow: auto; }
+}

@@ -2,6 +2,12 @@
 
 以 Ubuntu 24.04 和 ROS 2 Jazzy 为基础，从 Panda 模拟运动规划开始学习 MoveIt 2。
 
+[在线课程](https://qianyuan1437.github.io/moveit-jazzy-guide/)包含七章。每章有操作、预期结果和验收，涵盖环境检查、RViz、碰撞检测、C++ 接口、Setup Assistant、源码构建和综合实验。
+
+- `docs/examples/scene_probe.py` 演示通过 MoveIt 服务施加和移除一个碰撞盒，并检查同一关节状态。
+- `docs/examples/jazzy_panda_lab/` 可复制到 colcon 工作区编译，含源码、launch 和依赖说明。
+- `docs/assets/moveit/` 的截图来自课程所引用的 MoveIt 官方教程版本，目录中附 BSD 3-Clause 许可。
+
 ## 本地预览
 
 ```bash

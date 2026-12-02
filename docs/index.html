@@ -15,7 +15,7 @@
 <section class="hero">
 <div class="intro"><p class="eyebrow">ROS 2 JAZZY / UBUNTU 24.04</p>
 <h1>让机械臂<br>规划第一条路径</h1>
-<p>从 Panda 的 RViz 演示开始，亲手设置目标、验证轨迹，理解 MoveIt 2 如何连接机器人模型、规划场景和控制器。</p>
+<p>从 Panda 的 RViz 演示开始，亲手规划、避障和执行。照着站内实验完成 ROS 2 排查、C++ 编译和机器人配置，再沿真实请求读懂 MoveIt 2 源码。</p>
 <a class="primary" href="#setup">开始第一课 <span aria-hidden="true">↘</span></a></div>
 <figure class="flow"><figcaption>一次运动规划的数据流</figcaption>
 <div><small>01</small><strong>RViz</strong><span>指定起点与目标</span></div>
@@ -24,93 +24,354 @@
 </figure>
 </section>
 <div class="layout" id="lessons">
-<aside><nav aria-label="课程目录"><h2>学习路线</h2><a href="#setup">01 · Jazzy 环境</a><a href="#rviz">02 · RViz 规划</a><a href="#scene">03 · 场景与碰撞</a><a href="#api">04 · C++ 与源码</a><a href="#robot">05 · 配置自己的机器人</a><a href="#source">06 · 源码构建</a><p id="progress" aria-live="polite"></p></nav></aside>
+<aside><nav aria-label="课程目录"><h2>学习路线</h2><a href="#setup">01 · Jazzy 环境</a><a href="#rviz">02 · RViz 规划</a><a href="#scene">03 · 场景与碰撞</a><a href="#api">04 · C++ 与源码</a><a href="#robot">05 · 配置自己的机器人</a><a href="#source">06 · 源码构建</a><a href="#capstone">07 · 综合实验</a><p id="progress" aria-live="polite"></p></nav></aside>
 <div class="lessons">
 <section id="setup">
 <p class="eyebrow">01 / 环境</p><h2>准备 ROS 2 Jazzy</h2>
-<p>在 Ubuntu 24.04 的 Bash 中加载 Jazzy 环境。每开一个终端，都需要重新加载。已有 Jazzy 的电脑可直接执行下面的检查。</p>
-<pre><code>source /opt/ros/jazzy/setup.bash
-printenv ROS_DISTRO
+<p class="lesson-goal"><strong>验收目标</strong> 能打开 Jazzy 的 RViz，知道终端正在使用哪套 ROS 环境，并能找到 Panda 模型、MoveIt 规划节点和控制器软件包。</p>
+
+<h3 id="setup-terminal">1.1 用干净的 Bash 终端检查版本</h3>
+<p>Ubuntu 上的 ROS 二进制包默认位于 <code>/opt/ros/</code>。<code>setup.bash</code> 会为当前终端配置包搜索路径、共享库和 Python 模块搜索路径。每次新开终端都要加载一次。以前构建过其他 ROS 工作区时，先用 <code>AMENT_PREFIX_PATH</code> 检查是否被 shell 启动文件自动加载。</p>
+<pre><code>lsb_release -ds
+ls /opt/ros
+source /opt/ros/jazzy/setup.bash
+printf '%s\n' "$ROS_DISTRO" "$AMENT_PREFIX_PATH"
 ros2 pkg prefix rviz2</code></pre>
-<p>预期看到 <code>jazzy</code> 与 RViz 的安装前缀。接着安装 MoveIt 2 、Panda 演示配置，以及模拟执行需要的控制器和命令行工具。</p>
+<p>预期第一行显示 Ubuntu 24.04，发行版为 <code>jazzy</code>，RViz 安装前缀为 <code>/opt/ros/jazzy</code>。若 <code>ROS_DISTRO</code> 有其他值，检查 <code>~/.bashrc</code> 中的 <code>source</code> 行，再开干净终端。若同时启用了 Conda，先退出其环境，以免它的 Python 带入另一套依赖。</p>
+
+<h3 id="setup-packages">1.2 装齐 Panda 演示所需软件</h3>
+<p>本机首课用 apt 安装的 Jazzy 发行包。系统包提供可立即运行的节点，<code>~/Code/moveit2</code> 里的 Git 仓库则用于查源码。两者可同时存在。<code>apt</code> 安装命令可以重复运行，已安装的软件包会显示当前版本。</p>
 <pre><code>sudo apt update
-sudo apt install ros-jazzy-moveit ros-jazzy-moveit-resources-panda-moveit-config \
+sudo apt install ros-jazzy-moveit \
+  ros-jazzy-moveit-resources-panda-moveit-config \
   ros-jazzy-joint-trajectory-controller ros-jazzy-joint-state-broadcaster \
   ros-jazzy-ros2controlcli ros-jazzy-rviz-visual-tools
-ros2 pkg prefix moveit_ros_move_group
-ros2 pkg prefix moveit_resources_panda_moveit_config</code></pre>
-<p>如果缺少 Jazzy，可以先按官方 Debian 安装指南安装 <code>ros-jazzy-desktop</code>。<a href="https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html">ROS 2 Jazzy 安装指南</a></p>
+
+source /opt/ros/jazzy/setup.bash
+for package in rviz2 moveit_ros_move_group moveit_resources_panda_moveit_config \
+  joint_trajectory_controller joint_state_broadcaster; do
+  ros2 pkg prefix "$package"
+done</code></pre>
+<ul>
+<li><code>ros-jazzy-moveit</code> 提供 <code>move_group</code>、规划插件和 Setup Assistant。</li>
+<li><code>moveit_resources_panda_moveit_config</code> 提供 Panda 模型配置、规划组和启动文件。</li>
+<li>轨迹控制器接收带时间戳的关节轨迹，状态广播器发布 <code>/joint_states</code>。漏装时，RViz 仍可能打开，但执行或当前状态会失败。</li>
+</ul>
+
+<h3 id="setup-verify">1.3 找到实际运行的启动文件</h3>
+<pre><code>panda_share="$(ros2 pkg prefix --share moveit_resources_panda_moveit_config)"
+ls "$panda_share/launch" "$panda_share/config"
+ros2 launch moveit_resources_panda_moveit_config demo.launch.py --show-args
+dpkg-query -W ros-jazzy-moveit ros-jazzy-moveit-resources-panda-moveit-config</code></pre>
+<p>在启动参数中寻找 <code>ros2_control_hardware_type</code>，本课显式传入 <code>mock_components</code>。记下软件包版本。后续遇到与截图不同的按钮时，可以据此判断版本差异。</p>
+<div class="checkpoints"><strong>自查</strong><ol><li>能解释为什么打开一个新终端后 <code>ros2</code> 可能找不到 MoveIt 包。</li><li>知道如何确认自己用的是 apt 安装的包，还是后来编译的工作区版本。</li><li>能在 Panda 的 <code>config/</code> 中找到 SRDF、运动学配置和控制器配置。</li></ol></div>
 <label><input type="checkbox" data-lesson="setup"> 已确认 MoveIt 和 Panda 配置包可见</label>
 </section>
+
 <section id="rviz">
-<p class="eyebrow">02 / 快速入门</p><h2>在 RViz 规划第一条轨迹</h2>
+<p class="eyebrow">02 / RViz 与 ROS 图</p><h2>从拖动目标到执行轨迹</h2>
+<p class="lesson-goal"><strong>验收目标</strong> 完成一次规划和模拟执行，并通过 ROS 话题、TF 和控制器状态说明机器人为什么动了。</p>
+
+<h3 id="rviz-bringup">2.1 启动 Panda 并认识各节点</h3>
+<p>下文把启动演示的窗口叫作终端 A，把运行检查命令的窗口叫作终端 B。两者都加载 Jazzy。示例使用同一个本地 ROS Domain，便于在一台电脑上隔离实验。后续终端都用相同的两条 <code>export</code> 命令。</p>
 <pre><code>source /opt/ros/jazzy/setup.bash
-ros2 launch moveit_resources_panda_moveit_config demo.launch.py</code></pre>
-<ol><li>在 MotionPlanning 面板的 Planning 选项卡选择 <code>panda_arm</code>。起始状态选 <code>&lt;current&gt;</code>。</li><li>将末端目标的交互标记拖动一小段。目标也可从 Goal State 的命名姿态中选择。</li><li>点 <strong>Plan</strong>，观察轨迹预览。再点 <strong>Execute</strong>，观察机器人当前状态更新。这个演示默认使用模拟硬件。</li><li>换一个方向和距离重复练习。拖动箭头改变位置，拖动圆环改变朝向，比较两种改变对求解的影响。</li></ol>
-<p>保持 RViz 启动，在另一个终端查看 ROS 图。控制器进入 <code>active</code> 状态后，<code>/joint_states</code> 应持续发布关节状态。</p>
+export ROS_DOMAIN_ID=42
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+ros2 launch moveit_resources_panda_moveit_config demo.launch.py \
+  ros2_control_hardware_type:=mock_components</code></pre>
+<table><thead><tr><th>组件</th><th>在这次演示中做什么</th><th>怎样观察</th></tr></thead><tbody>
+<tr><td>RViz / MotionPlanning</td><td>编辑目标、发起规划、预览轨迹和执行。</td><td>Planning 面板和机器人显示。</td></tr>
+<tr><td><code>move_group</code></td><td>接收规划目标，结合模型、当前状态和场景调用规划器。</td><td><code>/move_action</code>、<code>/execute_trajectory</code>。</td></tr>
+<tr><td><code>ros2_control</code></td><td>托管轨迹控制器和模拟硬件，更新关节状态。</td><td><code>ros2 control list_controllers</code>。</td></tr>
+<tr><td><code>robot_state_publisher</code></td><td>用 URDF 和关节状态计算关节链的 TF。</td><td><code>tf2_echo panda_link0 panda_link8</code>。</td></tr>
+</tbody></table>
+
+<h3 id="rviz-first-plan">2.2 依次练习目标、规划和执行</h3>
+<ol>
+<li>等模型完整出现。在左侧 <strong>Displays</strong> 检查 <strong>MotionPlanning</strong> 已启用。若还没有这个显示，点左侧 <strong>Add</strong>，添加 <strong>moveit_rviz_plugin → MotionPlanning</strong>。如果显示已启用但面板被隐藏，从 <strong>Panels</strong> 菜单恢复它。当前视角可用鼠标拖动旋转和滚轮缩放。</li>
+<li>在 <strong>Planning</strong> 选项卡将 <strong>Planning Group</strong> 设为 <code>panda_arm</code>。确认起点为当前状态 <code>&lt;current&gt;</code>。规划组决定规划器能改变哪些关节，Panda 机械臂与夹爪属于不同的组。</li>
+<li>点工具栏 <strong>Interact</strong>。用箭头将末端标记沿一个轴移动几厘米，暂时保持朝向。箭头修改位置，圆环修改朝向。也可以从目标状态菜单选择 <code>ready</code> 等命名状态。</li>
+<li>点 <strong>Plan</strong> 并观察动画和状态提示。预览模型表示计划经过的位置。此时 <code>/joint_states</code> 中的实际模拟关节角应保持原值。</li>
+<li>点 <strong>Execute</strong>。若控制器处于 <code>active</code>，当前机器人会移动，<code>/joint_states</code> 中至少一个关节角会变化。先把速度缩放设为 0.2，便于看清执行过程。</li>
+<li>重新选一个近处目标，只转动圆环。若规划失败，先复原朝向，随后缩小角度再试。逆运动学必须在关节限位内找到同时满足位置和朝向的解。</li>
+</ol>
+<figure class="lesson-figure"><img src="./assets/moveit/rviz-goal.png" loading="lazy" alt="官方 MoveIt 教程中的 RViz，Panda 末端带有平移箭头和旋转圆环"><figcaption>用 Interact 操作末端的平移箭头与旋转圆环。截图来自 MoveIt 官方教程，界面细节随 RViz 配置而变化。</figcaption></figure>
+
+<h3 id="rviz-inspect">2.3 在终端 B 对照验证</h3>
 <pre><code>source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=42
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 node list
 ros2 action list -t
 ros2 control list_controllers
-ros2 topic echo /joint_states --once</code></pre>
+ros2 topic echo /joint_states --once
+ros2 run tf2_ros tf2_echo panda_link0 panda_link8</code></pre>
+<p><code>/joint_states</code> 的 <code>name[i]</code> 对应 <code>position[i]</code>。转动关节的单位是弧度。记下 <code>panda_joint1</code> 的角度和 TF 的平移量，执行新轨迹后再读一次。TF 命令持续输出，用 <kbd>Ctrl</kbd>+<kbd>C</kbd> 结束。</p>
+<details><summary>怎样区分关节目标、位姿目标和笛卡尔路径？</summary><p>命名状态对应一组关节角。拖动末端指定空间位置和四元数朝向，规划器需要求出满足目标的关节配置。普通自由空间规划允许末端绕路。笛卡尔路径则沿末端的指定路点插值，可能因奇异位形、限位或碰撞只完成部分路段。RViz 若显示笛卡尔规划选项，可用同一个近距离目标比较两种路径。</p></details>
+<div class="checkpoints"><strong>验收</strong><p>用同一张记录表保存起点角度、目标类型、Plan 结果和 Execute 后的角度。能从终端辨认轨迹控制器与状态广播器，并解释为什么只点 Plan 时状态不会改变。</p></div>
 <label><input type="checkbox" data-lesson="rviz"> 已规划并执行一条 Panda 轨迹</label>
 </section>
+
 <section id="scene">
-<p class="eyebrow">03 / 碰撞</p><h2>把障碍物加入规划场景</h2>
-<p>规划场景包含机器人当前状态、环境碰撞物体和碰撞规则。规划器用它评估候选姿态与路径。这个实验复用上一节的 RViz 会话。</p>
-<ol><li>先选一个已成功的目标，用 <strong>Plan</strong> 预览基线轨迹。</li><li>在 MotionPlanning 的 Scene Objects 中添加 Box。将盒子移到机械臂末端目标附近，避开当前机器人姿态，随后通过 <strong>Publish Current Scene</strong> 同步场景。</li><li>保持相同目标再次尝试。盒子挡住路径时，观察规划器是否绕行。盒子占据末端目标时，观察目标碰撞或规划失败。</li><li>移除盒子并发布场景，再次规划以对比。每次记录起点、目标、障碍物位置和规划结果。</li></ol>
-<p>RViz 的 Grid 和 Marker 显示可用于参考。要参与碰撞检测，物体应进入 Planning Scene。</p>
+<p class="eyebrow">03 / 碰撞与约束</p><h2>把障碍物纳入规划场景</h2>
+<p class="lesson-goal"><strong>验收目标</strong> 用 RViz 比较有无障碍物的路径，再用服务调用测出同一关节状态从有效变成碰撞，最后清理场景。</p>
+
+<h3 id="scene-model">3.1 看懂 Planning Scene 的数据</h3>
+<p><code>RobotState</code> 描述某一时刻的关节配置。URDF 的 <code>&lt;visual&gt;</code> 决定显示外形，<code>&lt;collision&gt;</code> 用于碰撞检测，二者可能采用不同几何。Planning Scene 把机器人状态、世界物体、附着物和允许碰撞矩阵放在一起。检测既会检查机器人链节之间的自碰撞，也会检查机器人与环境的碰撞。</p>
+<p>给机械臂设置避障目标时，先区分三类问题。起点碰撞意味着规划一开始就没有有效起点。目标碰撞意味着求得的终点关节配置与场景相交。中间路径碰撞则可能通过重新规划绕开。增加规划时间只对仍存在可行路径的情况有帮助。</p>
+
+<h3 id="scene-rviz">3.2 在 RViz 做一组基线与对照实验</h3>
+<ol>
+<li>使用上一课的会话。选定一个已成功的近处目标，只点 <strong>Plan</strong> 并保留当前起点。记下末端经过的大致区域。</li>
+<li>切换到 <strong>Scene Objects</strong>。在几何体选择框中选 <strong>Box</strong>，点击添加。把尺寸先设成约 <code>0.10 × 0.10 × 0.10 m</code>。选中场景物体，用位置字段或交互标记把它移到机器人旁边。</li>
+<li>让盒子占据原轨迹的一段，避开起点和终点。点 <strong>Publish Current Scene</strong> 后再规划，比较末端是否绕行。若仍走原路线，把盒子移动到机器人的碰撞几何确实会经过的位置再试。</li>
+<li>再把盒子移到目标附近，让末端目标被占据。重新发布场景并规划，观察失败或目标姿态改变。最后移除物体并发布，再点 Plan 验证恢复。</li>
+</ol>
+<figure class="lesson-figure"><img src="./assets/moveit/scene-box.png" loading="lazy" alt="官方 MoveIt 教程中 Panda 机械臂与规划场景盒状障碍物"><figcaption>世界碰撞物体会参与规划。截图来自 MoveIt 官方 Move Group Interface 示例。</figcaption></figure>
+
+<h3 id="scene-service">3.3 用服务验证一次可重复的碰撞</h3>
+<p>本页附带 <a href="./examples/scene_probe.py" download>scene_probe.py</a>。先清掉上一小节手动添加的物体，然后保持 Panda 静止。脚本读一次完整关节状态，通过 <code>/compute_fk</code> 求出 <code>panda_hand</code> 的位姿，再把一个 18 cm 盒子放在这个位置。前后三次调用 <code>/check_state_validity</code> 的输入关节角相同，差异来自场景。</p>
+<pre><code>source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=42
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+cd ~/Code/moveit-jazzy-guide
+/usr/bin/python3 docs/examples/scene_probe.py 5</code></pre>
+<p>参数 <code>5</code> 让障碍物留在场景约五秒，便于切回 RViz 观察。预期输出 <code>Before: valid=True</code>、<code>With box: valid=False</code> 和接触链节名称，最后是 <code>After removal: valid=True</code>。脚本在结束前删除自己的物体。若被强制终止，重启模拟演示可清空临时场景。</p>
+<pre><code>ros2 service type /apply_planning_scene
+ros2 interface show moveit_msgs/srv/GetStateValidity</code></pre>
+<details><summary>进一步理解场景增量与附着物</summary><p><code>scene.is_diff</code> 表示这次请求是在现有场景上加减内容。物体以 <code>id</code> 区分，<code>ADD</code> 写入带坐标系的几何和位姿，<code>REMOVE</code> 用同一个 ID 清理。抓取时可把物体附着到末端链接，让物体跟着机器人移动并参与后续碰撞检测。<code>touch_links</code> 只应包含抓手确实接触物体的链接。</p></details>
+<div class="checkpoints"><strong>验收</strong><p>提交三行碰撞结果，指出接触发生在哪两个物体之间。解释为什么修改 RViz 的普通 Marker 或 Grid 不会改变运动规划。</p></div>
 <label><input type="checkbox" data-lesson="scene"> 已对比加入和移除障碍物的结果</label>
 </section>
+
 <section id="api">
-<p class="eyebrow">04 / API</p><h2>从 RViz 操作走到 C++</h2>
-<p>阅读官方 <code>MoveGroupInterface</code> 示例，先找 <code>setPoseTarget()</code>、<code>plan()</code> 和 <code>execute()</code> 三个调用。脚本由图形界面改成代码后，规划组、目标和规划结果仍由 MoveIt 处理。</p>
-<ol><li>保留 RViz 演示运行。在独立的 colcon 工作区按官方首个 C++ 项目建包，并以 <code>panda_arm</code> 初始化接口。</li><li>先用命名目标 <code>ready</code>，调用 <code>plan()</code> 并记录返回码。确认工作后再像官方示例一样传入带参考坐标系的位姿目标。</li><li>仅在规划成功后执行轨迹。试一个不可达目标，确认程序报告失败并跳过执行。</li></ol>
-<pre><code>cd ~/Code/moveit2
-rg -n 'MoveGroupInterface::(plan|execute)' moveit_ros
-rg -n 'isStateColliding' moveit_core/planning_scene</code></pre>
-<p><a href="https://moveit.picknik.ai/main/doc/tutorials/your_first_project/your_first_project.html">官方第一个 C++ 项目</a> · <a href="https://moveit.picknik.ai/main/doc/examples/move_group_interface/move_group_interface_tutorial.html">Move Group Interface 示例</a></p>
-<label><input type="checkbox" data-lesson="api"> 已找到规划和执行入口，并试过规划失败的分支</label>
-</section>
-<section id="robot">
-<p class="eyebrow">05 / 机器人</p><h2>从已有 URDF 生成 MoveIt 配置</h2>
+<p class="eyebrow">04 / C++ 与 ROS Action</p><h2>把规划写成一个可运行的节点</h2>
+<p class="lesson-goal"><strong>验收目标</strong> 从空工作区编译 <code>jazzy_panda_lab</code>，用同一个程序完成仅规划、规划后执行、越限拒绝三种实验。</p>
+<h3 id="api-build">4.1 建立并编译示例工作区</h3>
+<p>示例参考官方 Move Group Interface 的节点、执行器和接口用法，缩减为只改变 <code>panda_joint1</code> 的练习。本站提供完整源码、launch 文件、CMake 配置与包依赖。GitHub Pages 的每个文件都可以直接下载。</p>
+<ul class="file-list"><li><a href="./examples/jazzy_panda_lab/src/plan_panda.cpp" download>plan_panda.cpp</a> · 读取状态、生成目标、规划与执行</li><li><a href="./examples/jazzy_panda_lab/launch/plan.launch.py" download>plan.launch.py</a> · 注入 Panda 模型和参数</li><li><a href="./examples/jazzy_panda_lab/CMakeLists.txt" download>CMakeLists.txt</a> · 构建和安装节点</li><li><a href="./examples/jazzy_panda_lab/package.xml" download>package.xml</a> · 声明构建与运行依赖</li></ul>
+<p>本机已有网页仓库，可直接把示例复制到学习工作区。其他电脑可先用 <code>git clone https://github.com/QianYuan1437/moveit-jazzy-guide.git ~/Code/moveit-jazzy-guide</code> 获取完整示例。首次使用 colcon 的机器先安装 <code>build-essential</code> 和 <code>python3-colcon-common-extensions</code>。</p>
 <pre><code>source /opt/ros/jazzy/setup.bash
+mkdir -p ~/Code/ws_panda_lab/src
+cp -a ~/Code/moveit-jazzy-guide/docs/examples/jazzy_panda_lab \
+  ~/Code/ws_panda_lab/src/
+cd ~/Code/ws_panda_lab
+colcon build --symlink-install --packages-select jazzy_panda_lab \
+  --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3
+source install/setup.bash
+ros2 pkg prefix jazzy_panda_lab</code></pre>
+<p>构建摘要应显示一个包完成，最后一条命令应指向 <code>~/Code/ws_panda_lab/install/jazzy_panda_lab</code>。如果找不到 <code>moveit_ros_planning_interface</code>，先回第一课检查环境和安装前缀。如果构建报 <code>No module named catkin_pkg</code>，查看 CMake 输出中的 Python 路径，确保使用命令指定的 Ubuntu 系统 Python。修改示例时编辑工作区中的源码，随后用同一条 colcon 命令重编。</p>
+
+<h3 id="api-run">4.2 运行三个有区分度的实验</h3>
+<p>终端 A 保持 Panda 模拟运行。终端 B 加载系统环境与示例工作区，并使用与 A 相同的域和发现范围。</p>
+<pre><code>source /opt/ros/jazzy/setup.bash
+source ~/Code/ws_panda_lab/install/setup.bash
+export ROS_DOMAIN_ID=42
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+
+ros2 launch jazzy_panda_lab plan.launch.py delta:=0.15
+ros2 launch jazzy_panda_lab plan.launch.py delta:=0.15 execute:=true
+ros2 launch jazzy_panda_lab plan.launch.py delta:=5.0</code></pre>
+<table><thead><tr><th>实验</th><th>应观察到的结果</th></tr></thead><tbody>
+<tr><td>默认仅规划</td><td>日志打印起始角、目标角、轨迹点数。关节状态保持起始值。</td></tr>
+<tr><td>显式执行</td><td>日志出现 <code>Execution succeeded</code>，反馈关节角约变化 0.15 rad。</td></tr>
+<tr><td>目标越限</td><td>日志出现 <code>Target exceeds the configured joint limits.</code>，节点以失败退出。</td></tr>
+</tbody></table>
+
+<h3 id="api-read">4.3 顺着一次请求阅读源码</h3>
+<ol>
+<li>启动文件给 C++ 客户端注入 URDF、SRDF、运动学参数。<code>automatically_declare_parameters_from_overrides(true)</code> 使节点能用 launch 传入的配置。</li>
+<li>节点启动一个执行器线程处理 ROS 消息和 action 回调。主线程等待当前关节状态、规划结果与执行结果，当前状态监视器应能持续获得新消息。</li>
+<li><code>getCurrentState()</code> 取得机器人状态，<code>copyJointGroupPositions()</code> 获取规划组的有序关节值，<code>setJointValueTarget()</code> 设定目标并检查关节范围。</li>
+<li><code>plan()</code> 请求 MoveIt 搜索路径并生成带时间戳的轨迹。程序检查返回码和轨迹点，再决定是否调用 <code>execute()</code>。执行前若机器人已被其他客户端移动，原轨迹的起点可能与当前关节状态不匹配，应重新规划。</li>
+</ol>
+<p>下面是示例调用计划与执行的关键几行。完整节点还检查目标限位、空轨迹与执行返回码。</p>
+<pre><code>moveit::planning_interface::MoveGroupInterface::Plan plan;
+const auto result = arm.plan(plan);
+if (result == moveit::core::MoveItErrorCode::SUCCESS &amp;&amp; execute)
+  arm.execute(plan);</code></pre>
+<pre><code>cd ~/Code/moveit2
+rg -n 'MoveGroupInterface::(plan|execute)' moveit_ros/planning_interface
+rg -n 'isStateColliding' moveit_core/planning_scene
+ros2 interface show moveit_msgs/action/MoveGroup</code></pre>
+<details><summary>练习 A · 改成命名目标</summary><p>保留从当前状态启动，尝试把 <code>setJointValueTarget(goal)</code> 改成 <code>setNamedTarget("ready")</code>，同时修改日志。先把机械臂移开几厘米，再验证它能规划返回 SRDF 中定义的 ready 关节值。</p></details>
+<details><summary>练习 B · 改成位姿目标</summary><p>通过 <code>getCurrentPose()</code> 读出末端位姿，保留其坐标系与四元数，沿一个轴增量 2 cm。用 <code>setPoseTarget()</code> 替代关节目标，先只规划。若较小位移也失败，打印参考坐标系和末端链接，核对 <code>kinematics.yaml</code> 中是否有 <code>panda_arm</code> 的逆解配置。</p></details>
+<div class="checkpoints"><strong>验收</strong><p>能解释轨迹点的 <code>time_from_start</code>、速度缩放和执行控制器分别在哪里生效。展示一次越限拒绝和一次成功执行的输出。</p></div>
+<label><input type="checkbox" data-lesson="api"> 已编译并运行 C++ 示例的三个实验</label>
+</section>
+
+<section id="robot">
+<p class="eyebrow">05 / 机器人模型与配置</p><h2>用 Setup Assistant 做一份新的配置包</h2>
+<p class="lesson-goal"><strong>验收目标</strong> 先以已知正确的 Panda 模型做一份独立配置，逐项理解必需文件。然后将相同流程用于你自己的 URDF 或 xacro。</p>
+
+<h3 id="robot-files">5.1 先拆开一份能跑的配置</h3>
+<pre><code>source /opt/ros/jazzy/setup.bash
+panda_share="$(ros2 pkg prefix --share moveit_resources_panda_moveit_config)"
+ls "$panda_share/config"
+sed -n '1,35p' "$panda_share/config/panda.srdf"
+cat "$panda_share/config/kinematics.yaml"
+cat "$panda_share/config/ros2_controllers.yaml"
+cat "$panda_share/config/gripper_moveit_controllers.yaml"</code></pre>
+<table><thead><tr><th>文件</th><th>需要理解或修改的内容</th></tr></thead><tbody>
+<tr><td>URDF / xacro</td><td>链节、关节名称和轴向、几何、硬关节限位。用于执行时还需匹配 <code>ros2_control</code> 接口。</td></tr>
+<tr><td>SRDF</td><td>规划组、基座到末端的链、命名姿态、自碰撞矩阵和末端执行器。</td></tr>
+<tr><td><code>kinematics.yaml</code></td><td>逆运动学求解器、搜索超时等参数。组名必须匹配 SRDF。</td></tr>
+<tr><td><code>joint_limits.yaml</code></td><td>MoveIt 用于时间参数化的速度、加速度与其他配置限制。</td></tr>
+<tr><td><code>ros2_controllers.yaml</code></td><td>控制器管理器加载的插件、关节列表和命令/状态接口。</td></tr>
+<tr><td><code>moveit_controllers.yaml</code> 或等效文件</td><td>MoveIt 应把哪个规划组的轨迹发到哪个 <code>FollowJointTrajectory</code> action。</td></tr>
+</tbody></table>
+
+<h3 id="robot-assistant">5.2 按顺序填 Setup Assistant</h3>
+<p>先退出之前的 Panda demo，避免同一 ROS Domain 内存在两个 <code>move_group</code>。这次用 Panda 示例的机械结构，生成一个独立包 <code>panda_practice_moveit_config</code>。若你已有自己的 URDF，可以在相同步骤换成自己的模型。</p>
+<pre><code>source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=42
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+mkdir -p ~/Code/ws_robot_config/src
+ros2 pkg prefix --share moveit_resources_panda_description
 ros2 launch moveit_setup_assistant setup_assistant.launch.py</code></pre>
-<ol><li>导入 URDF 或 xacro，检查模型、关节限制与碰撞几何。运行自碰撞矩阵生成器并查看结果。</li><li>在 Planning Groups 定义机械臂的链或关节列表。配置基座与末端链接、运动学求解器以及常用命名姿态。按模型需要设置虚拟关节和末端执行器。</li><li>生成配置包，检查 SRDF、<code>kinematics.yaml</code>、<code>joint_limits.yaml</code> 和控制器配置。控制器的关节列表、动作命名空间应匹配 ros2_control。</li><li>在独立工作区构建该配置包。先用 mock hardware 启动生成的演示，验证关节状态、TF、规划和执行。</li></ol>
-<p><a href="https://moveit.picknik.ai/main/doc/examples/setup_assistant/setup_assistant_tutorial.html">MoveIt Setup Assistant 官方教程</a></p>
+<ol>
+<li><strong>导入机器人</strong>。选 <strong>Create New MoveIt Configuration Package</strong>，从上面命令打印的 Panda description 路径选择 <code>urdf/panda.urdf</code>。加载后转动视角确认所有链节可见。自己的 xacro 如果加载失败，先用 <code>xacro</code> 单独展开，定位参数、宏和网格路径错误。</li>
+<li><strong>自碰撞矩阵</strong>。在 <strong>Self-Collisions</strong> 生成矩阵。检查标记为相邻或永不碰撞的链节对。小型模型用默认采样即可入门。遇到不合理的忽略项，先检查碰撞网格原点与大小。</li>
+<li><strong>虚拟关节与运动学链</strong>。桌面固定机械臂可使用名为 <code>world_joint</code> 的 fixed 虚拟关节，以 <code>world</code> 为父 frame、<code>panda_link0</code> 为 child link。在 <strong>Planning Groups</strong> 创建 <code>panda_arm</code>，选 KDL 求解器并添加从 <code>panda_link0</code> 到 <code>panda_link8</code> 的链。</li>
+<li><strong>命名姿态</strong>。在 <strong>Robot Poses</strong> 新建 <code>ready</code>，按关节 1~7 依次设为 <code>0, -0.785, 0, -2.356, 0, 1.571, 0.785</code> rad。命名姿态应能在模型中正常显示，且符合各关节限制。</li>
+<li><strong>控制器</strong>。在 <strong>ros2_control URDF Modifications</strong> 为臂关节设置位置命令接口以及位置、速度状态接口。通过 <strong>ROS 2 Controllers</strong> 生成机械臂的 JointTrajectoryController 和状态广播器，通过 <strong>MoveIt Controllers</strong> 为 <code>panda_arm</code> 建立 FollowJointTrajectory 映射。如果版本提供自动添加按钮，仍要核对生成文件中的控制器名与关节列表。</li>
+<li><strong>生成包</strong>。填写 Author Information，在 Launch Files 选择演示启动项，将 package path 指到 <code>~/Code/ws_robot_config/src/panda_practice_moveit_config</code>。第一次只配机械臂。加入夹爪时，再建立独立的规划组与控制器。</li>
+</ol>
+
+<h3 id="robot-test">5.3 构建、启动并按层验证</h3>
+<pre><code>source /opt/ros/jazzy/setup.bash
+cd ~/Code/ws_robot_config
+rosdep check --from-paths src --ignore-src --rosdistro jazzy
+colcon build --symlink-install --packages-select panda_practice_moveit_config \
+  --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3
+source install/setup.bash
+ros2 launch panda_practice_moveit_config demo.launch.py --show-args
+ros2 launch panda_practice_moveit_config demo.launch.py</code></pre>
+<p>构建前检查生成的机器人描述使用 mock 硬件，比如 <code>mock_components/GenericSystem</code>。如果 <code>rosdep check</code> 报缓存不存在，先按下一课初始化 rosdep 并执行 <code>rosdep update</code>。生成包的默认 demo 启动本机模拟控制，机械臂与控制器都应从配置包定义加载。</p>
+<ol>
+<li><strong>模型</strong>。RViz 看到完整机器人，<code>panda_link0</code> 到末端的 TF 连通。</li>
+<li><strong>状态</strong>。<code>/joint_states</code> 包含七个臂关节，数值位于 URDF 限位内。若起点全零导致关节越限，在 <code>initial_positions.yaml</code> 把初值改为上面的 ready 姿态。</li>
+<li><strong>规划</strong>。拖动末端几厘米，点 Plan。若没有交互标记或没有 IK 解，先核对组的 base、tip 与求解器配置。</li>
+<li><strong>执行</strong>。检查 <code>ros2 control list_controllers</code>。持有 <code>panda_joint1</code> 到 <code>panda_joint7</code> 的轨迹控制器进入 active 后，点 Execute 并验证反馈。</li>
+</ol>
+<div class="checkpoints"><strong>验收</strong><p>能从新包中找到关节的模型、语义、运动学和控制器定义。替换为自己的 URDF 时，先画出基座、末端、关节名和控制接口的对应表，再重复这四层检查。</p></div>
 <label><input type="checkbox" data-lesson="robot"> 已生成配置包并验证模拟规划</label>
 </section>
+
 <section id="source">
-<p class="eyebrow">06 / 源码</p><h2>阅读 Jazzy 分支并按需构建</h2>
-<p><code>~/Code/moveit2</code> 对应稳定的 <code>jazzy</code> 分支。<code>~/Code/moveit2_tutorials</code> 对应官方 <code>main</code>，可查阅 RST 文档与示例，构建前需要核对依赖和 API 版本。</p>
-<p>准备好 <code>colcon</code>、<code>vcs</code> 和已初始化的 <code>rosdep</code> 后，在独立工作区放一份 MoveIt 核心仓库。从干净的 Jazzy 终端执行。</p>
-<pre><code>source /opt/ros/jazzy/setup.bash
+<p class="eyebrow">06 / 源码与工作区</p><h2>从阅读代码到构建 Jazzy 覆盖层</h2>
+<p class="lesson-goal"><strong>验收目标</strong> 能从一次规划请求找到核心实现，了解什么时候需要构建源码，并能切换回系统安装。</p>
+<h3 id="source-map">6.1 先按职责读代码</h3>
+<p><code>~/Code/moveit2</code> 是对应 Jazzy 的核心源码，<code>~/Code/moveit2_tutorials</code> 包含官方的 RST 说明、launch 和示例。教程仓库使用 <code>main</code>，编译示例前对照本机 Jazzy API 和依赖。</p>
+<table><thead><tr><th>目录</th><th>带着什么问题读</th></tr></thead><tbody>
+<tr><td><code>moveit_ros/planning_interface</code></td><td>客户端怎样把目标关节或末端位姿放进请求？</td></tr>
+<tr><td><code>moveit_ros/move_group</code></td><td>哪个 capability 接收请求？它何时调用规划或执行？</td></tr>
+<tr><td><code>moveit_core/robot_model</code> 与 <code>robot_state</code></td><td>关节链、限位与一组关节角分别在哪里？</td></tr>
+<tr><td><code>moveit_core/planning_scene</code></td><td>怎样把当前状态、环境几何与约束传给碰撞检测？</td></tr>
+<tr><td><code>moveit_planners/ompl</code></td><td>OMPL 如何选择规划上下文，怎样调用状态有效性检查？</td></tr>
+</tbody></table>
+<pre><code>cd ~/Code/moveit2
+git status -sb
+git log -1 --oneline
+rg -n 'MoveGroupMoveAction::|computePlan' moveit_ros/move_group/src
+rg -n 'generatePlan\(' moveit_ros/planning
+rg -n 'isStateValid\(' moveit_core/planning_scene moveit_planners/ompl
+cd ~/Code/moveit2_tutorials
+ls doc/examples/move_group_interface/{src,launch}</code></pre>
+<p>读代码时先画出「客户端设置目标 → action 请求 → 规划场景 → planner → 轨迹执行」五步，在每一步标记输入输出。把过程中遇到的 pick-and-place、伺服和路径约束术语记下来，之后再用同一方法追踪各自的入口。</p>
+
+<h3 id="source-build">6.2 在独立工作区构建 Jazzy</h3>
+<p>只运行前五课可以继续使用 apt 版。需要改动 MoveIt C++、调试插件或验证回补补丁时，再建源码覆盖层。在新终端仅加载 <code>/opt/ros/jazzy</code>，检查磁盘和内存后运行。</p>
+<pre><code>sudo apt install build-essential git python3-colcon-common-extensions \
+  python3-rosdep python3-vcstool
+if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
+  sudo rosdep init
+fi
+rosdep update
+source /opt/ros/jazzy/setup.bash
 mkdir -p ~/Code/ws_moveit_jazzy/src
 cd ~/Code/ws_moveit_jazzy/src
-git clone -b jazzy https://github.com/moveit/moveit2.git
+git clone --branch jazzy --single-branch https://github.com/moveit/moveit2.git
 for manifest in moveit2/moveit2.repos moveit2/moveit2_jazzy.repos; do
   if [ -f "$manifest" ]; then
     vcs import &lt; "$manifest" || break
   fi
-done</code></pre>
-<p>确认依赖仓库导入成功后，再安装系统依赖并编译。如果机器内存紧张，可减少并行度。</p>
+done
+vcs status</code></pre>
+<p>先确认 <code>vcs import</code> 没有报错且 manifest 中的仓库都已出现。网络失败时可从当前目录重试对应 manifest。然后先向 rosdep 提供完整的 <code>src</code> 包图，再进入编译。</p>
 <pre><code>cd ~/Code/ws_moveit_jazzy
-rosdep update
 rosdep install --from-paths src --ignore-src --rosdistro jazzy -y
-colcon build --parallel-workers 2 --cmake-args -DCMAKE_BUILD_TYPE=Release</code></pre>
-<p>成功后，在新终端依次加载 Jazzy 和工作区的 <code>install/setup.bash</code>，再用 <code>ros2 pkg prefix moveit_core</code> 确认当前使用工作区版本。</p>
-<label><input type="checkbox" data-lesson="source"> 已构建并确认 MoveIt 工作区覆盖层生效</label>
+colcon list
+CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --parallel-workers 1 \
+  --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3 \
+  -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF</code></pre>
+<p>第一次构建较耗时。本机可先用一个 colcon worker 降低峰值内存。<code>BUILD_TESTING=OFF</code> 适合仅运行演示，开发并修改核心代码时应开启测试，按改动包构建和验证。若 colcon 报覆盖系统同名包，先确认待覆盖的是预期的 Jazzy 源码以及依赖版本，再按它给出的包列表决定是否显式允许覆盖。若编译器被系统杀掉，查看内存和交换空间，必要时将 CMake 并行数降为 1。</p>
+
+<h3 id="source-overlay">6.3 验证覆盖层并切回 apt</h3>
+<pre><code>source /opt/ros/jazzy/setup.bash
+source ~/Code/ws_moveit_jazzy/install/setup.bash
+ros2 pkg prefix moveit_core
+ros2 pkg prefix moveit_ros_move_group</code></pre>
+<p>两个前缀应落在 <code>~/Code/ws_moveit_jazzy/install</code> 下。要重用 apt 版，打开新终端并只加载 Jazzy 系统环境，再检查前缀回到 <code>/opt/ros/jazzy</code>。排错时记下<strong>当前终端</strong>的 <code>ROS_DISTRO</code>、MoveIt 包前缀和源码 commit，方便复现。</p>
+<div class="checkpoints"><strong>验收</strong><p>能定位接口、服务端、场景和规划器中的任意一条调用路径。选择构建源码时，记录覆盖层前缀并用它重新完成第二课的 Panda 规划。</p></div>
+<label><input type="checkbox" data-lesson="source"> 已读通源码入口，并检查工作区覆盖层</label>
 </section>
+
+<section id="capstone">
+<p class="eyebrow">07 / 综合实验</p><h2>复现一次完整的 Panda 规划实验</h2>
+<p class="lesson-goal"><strong>验收目标</strong> 用相同起点和配置比较自由空间规划、碰撞与执行，并留下他人可复现的记录。</p>
+
+<h3 id="capstone-baseline">7.1 建立基线并抓取证据</h3>
+<p>先停止旧会话，再按第二课启动原厂 Panda mock demo。这样每次从安装包指定的初始关节状态开始。实验从同一个预设关节状态出发，并使用第四课的 C++ 包作为客户端。</p>
+<pre><code>source /opt/ros/jazzy/setup.bash
+source ~/Code/ws_panda_lab/install/setup.bash
+export ROS_DOMAIN_ID=42
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+mkdir -p ~/Code/panda-run
+ros2 topic echo /joint_states --once &gt; ~/Code/panda-run/start.yaml
+ros2 control list_controllers &gt; ~/Code/panda-run/controllers.txt
+ros2 launch jazzy_panda_lab plan.launch.py delta:=0.15 | tee ~/Code/panda-run/plan.log</code></pre>
+<p>第一次保持 <code>execute</code> 默认值。把当前 <code>panda_joint1</code>、规划日志里的目标角和轨迹点数记下来。重复规划两次，允许采样式规划器产生不同数量的轨迹点。三次结果都应到达同一个关节目标。</p>
+
+<h3 id="capstone-compare">7.2 制造碰撞、对照规划、再执行</h3>
+<ol>
+<li>终端 C 加载同一个 ROS Domain，运行第三课 <code>scene_probe.py 20</code>。不要同时移动机械臂，让状态有效性探针能够对同一关节向量进行比较。</li>
+<li>看到 <code>With box: valid=False</code> 后，在终端 B 立即重新运行仅规划命令。观察规划器是报告无效起点、移动起点附近采样，还是无法找到路径。MoveIt 规划适配器的设置会影响这个表现，服务探针的碰撞结果仍应一致。</li>
+<li>等待脚本移除障碍物，并记录 <code>After removal: valid=True</code>。再次运行与基线相同的规划命令，确认恢复。</li>
+<li>调用 C++ launch 并传入 <code>execute:=true</code>，执行结束后把最新的关节状态保存为 <code>end.yaml</code>。将 <code>start.yaml</code> 和 <code>end.yaml</code> 的 <code>name</code> 与 <code>position</code> 一一对照。</li>
+</ol>
+<pre><code>ros2 launch jazzy_panda_lab plan.launch.py delta:=0.15 execute:=true
+ros2 topic echo /joint_states --once &gt; ~/Code/panda-run/end.yaml</code></pre>
+
+<h3 id="capstone-report">7.3 用一张表写实验结论</h3>
+<table><thead><tr><th>场景</th><th>记录什么</th><th>验证方式</th></tr></thead><tbody>
+<tr><td>空场景，只有规划</td><td>起点、目标、轨迹点数</td><td>日志报告成功，关节角保持原值。</td></tr>
+<tr><td>盒子与手爪重叠</td><td>哪对几何发生接触</td><td>同一关节角输入下，<code>GetStateValidity</code> 返回无效。</td></tr>
+<tr><td>移除盒子后执行</td><td>执行结果和反馈角</td><td><code>panda_joint1</code> 相对起点变化约 0.15 rad。</td></tr>
+<tr><td>越过关节限位</td><td>拒绝来自哪一层</td><td>客户端设定目标时拒绝，既没有轨迹也没有执行。</td></tr>
+</tbody></table>
+<p>记录 ROS 发行版、MoveIt 包版本、使用的规划组、规划器和你的启动参数。如果反馈未到目标值，先根据日志区分规划失败、控制器拒绝、轨迹起点失配与状态消息未更新。</p>
+<div class="checkpoints"><strong>进阶练习</strong><p>按第二课的方法，对一个很近的末端目标比较点到点规划和笛卡尔插值。分别记录规划是否成功、末端中间路径是否近似直线，以及降低速度缩放后规划路径和执行时间各有什么变化。</p></div>
+<label><input type="checkbox" data-lesson="capstone"> 已完成并记录完整的 Panda 基线与碰撞对照实验</label>
+</section>
+
 <section id="troubleshoot">
-<h2>常见问题</h2>
-<details><summary>找不到包或 ROS_DISTRO 不对</summary><p>新开一个终端，加载 <code>/opt/ros/jazzy/setup.bash</code>，再用 <code>ros2 pkg prefix</code> 检查报错中的包。若前缀指向旧工作区，检查 shell 启动文件中是否加载了其他 ROS 版本。</p></details>
-<details><summary>目标拖得动，点 Plan 却失败</summary><p>先改用离当前位置近的有效姿态。检查规划组、目标朝向、关节限制与场景碰撞。关注 <code>move_group</code> 日志中的逆运动学或碰撞提示。</p></details>
-<details><summary>能规划，执行却失败或机器人状态不刷新</summary><p>用 <code>ros2 control list_controllers</code> 检查臂控制器是否 active，用 <code>ros2 action list -t</code> 检查 FollowJointTrajectory 动作是否存在，再查 <code>/joint_states</code> 反馈和执行日志。</p></details>
-<details><summary>RViz 无法连接显示器</summary><p>在本机图形桌面终端启动。SSH 会话需要配置图形转发或改用本机桌面，必要时检查 <code>DISPLAY</code> 与 OpenGL 日志。</p></details>
+<h2>按症状排查</h2>
+<details><summary>终端报告找不到包，或节点彼此不可见</summary><p>找不到包先跑 <code>printenv ROS_DISTRO</code> 与 <code>ros2 pkg prefix</code>。包能找到但终端 B 看不到终端 A 的节点时，对照 <code>ROS_DOMAIN_ID</code> 与 <code>ROS_AUTOMATIC_DISCOVERY_RANGE</code>，确认两边都已启动并使用相同设置。必要时在当前环境执行 <code>ros2 daemon stop</code> 后重试查询。</p></details>
+<details><summary>Panda 模型存在，末端没有可拖动标记</summary><p>启用 MotionPlanning 显示和 Interact，确认选中 <code>panda_arm</code>。检查 Fixed Frame 和 TF，再看 <code>move_group</code> 与 RViz 日志有无模型或求解器加载错误。</p></details>
+<details><summary>目标拖得动，Plan 却失败</summary><p>先回到一个已知成功的近距离目标。按起点、目标、路径三个位置检查碰撞。将位姿目标改成关节目标来排除逆运动学，再核对末端参考坐标系、关节限制和障碍物坐标。</p></details>
+<details><summary>Plan 成功，但 Execute 失败</summary><p>检查 <code>ros2 control list_controllers</code>、<code>ros2 action list -t</code> 和 <code>/joint_states</code>。有 action 但执行过期时，检查轨迹首点与当前状态是否一致，再重新规划。如果加载控制器提示找不到插件，安装第一课列出的控制器包并重启 launch。</p></details>
+<details><summary>RViz 无法连接显示器，或提示识别服务不可用</summary><p>在图形桌面中启动 RViz，通过 <code>echo "$DISPLAY"</code> 检查显示环境。Panda 演示未接入真实相机，可能提示 <code>/recognize_objects</code> 不可用或未配置 Octomap 传感器。只练习盒子避障时，检查 Planning Scene 和规划服务是否正常即可。</p></details>
 </section>
+
 <section id="references">
-<h2>官方资料</h2>
-<ul><li><a href="https://github.com/moveit/moveit2/tree/jazzy">MoveIt 2 · Jazzy 源码</a></li><li><a href="https://github.com/moveit/moveit2_tutorials">MoveIt 2 · 教程仓库</a></li><li><a href="https://moveit.ai/install-moveit2/binary/">MoveIt 2 · 二进制安装</a> / <a href="https://moveit.ai/install-moveit2/source/">源码安装</a></li><li><a href="https://moveit.picknik.ai/main/doc/tutorials/quickstart_in_rviz/quickstart_in_rviz_tutorial.html">MoveIt 2 · RViz 快速入门</a></li></ul>
+<h2>来源与延伸阅读</h2>
+<p>本课程采用 ROS 2 教程的分步任务形式，参考 MoveIt 2 官方的 RViz 快速入门、Move Group Interface 和 Setup Assistant。插图来自下列上游版本，站内提供其 BSD 3-Clause 许可。中文实验步骤与 Jazzy 示例可独立使用。</p>
+<ul><li>课程组织与 ROS 命令参考 <a href="https://docs.ros.org/en/jazzy/Tutorials.html">ROS 2 Jazzy Tutorials</a></li>
+<li>截图、术语和 API 示例来源 <a href="https://github.com/moveit/moveit2_tutorials/tree/658ef19da8b4a2bc7fc6c757f8e897514625d19c">MoveIt 2 Tutorials · 上游版本</a> · <a href="./assets/moveit/LICENSE.txt">BSD 3-Clause 许可</a></li>
+<li>核心实现 <a href="https://github.com/moveit/moveit2/tree/jazzy">MoveIt 2 · Jazzy 分支</a></li>
+<li>配置界面与选项 <a href="https://moveit.picknik.ai/main/doc/examples/setup_assistant/setup_assistant_tutorial.html">MoveIt Setup Assistant</a></li>
+<li>编译环境与发行包 <a href="https://moveit.ai/install-moveit2/source/">MoveIt 源码安装</a> · <a href="https://moveit.ai/install-moveit2/binary/">二进制安装</a></li></ul>
 </section>
 </div>
 </div>

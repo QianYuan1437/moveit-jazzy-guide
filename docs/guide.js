@@ -49,3 +49,26 @@ if (navigator.clipboard?.writeText) {
     wrapper.append(button);
   }
 }
+
+const outline = document.querySelector('aside nav');
+for (const link of outline.querySelectorAll('a[href^="#"]')) {
+  const chapter = document.querySelector(link.getAttribute('href'));
+  const headings = chapter?.querySelectorAll('h3[id]');
+  if (!headings?.length) continue;
+
+  const contents = document.createElement('details');
+  contents.className = 'chapter-outline';
+  const summary = document.createElement('summary');
+  summary.textContent = '本章小节';
+  summary.setAttribute('aria-label', `${link.textContent}的本章小节`);
+  contents.append(summary);
+
+  for (const heading of headings) {
+    const sectionLink = document.createElement('a');
+    sectionLink.href = `#${heading.id}`;
+    sectionLink.textContent = heading.textContent;
+    contents.append(sectionLink);
+  }
+
+  link.after(contents);
+}
