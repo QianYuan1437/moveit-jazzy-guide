@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="用 Panda 与珞石 xMate SR3-C 在网页中练习关节运动、逆运动学、避障、规划与轨迹回放。">
+<title>机械臂实验室 · MoveIt 2 Jazzy</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./lab.css">
+<script type="module" src="./lab.bundle.js"></script>
+</head>
+<body class="lab-page">
+<header class="bar"><a href="../" class="brand">MoveIt <span>2</span> 学习手册</a><nav aria-label="学习站导航"><a href="../#lessons">课程目录</a><a href="#lesson">实验说明</a></nav></header>
+<main class="lab-shell">
+<div class="lab-intro">
+<div><p class="eyebrow">ROS 2 JAZZY · 浏览器实验</p><h1>机械臂实验室</h1><p>切换机械臂，观察关节、末端、障碍物和轨迹如何互相影响。</p></div>
+<label class="model-label" for="robot">机械臂模型<select id="robot"><option value="panda">Franka Panda · 7 轴</option><option value="sr3">珞石 xMate SR3-C · 6 轴</option></select></label>
+</div>
+<nav class="lab-tabs" aria-label="实验模式">
+<a href="#fk" data-mode="fk"><span>01</span> 关节与正运动学</a>
+<a href="#ik" data-mode="ik"><span>02</span> 拖拽与逆运动学</a>
+<a href="#plan" data-mode="plan"><span>03</span> 碰撞与路径规划</a>
+<a href="#trajectory" data-mode="trajectory"><span>04</span> 轨迹回放</a>
+</nav>
+<div class="workspace" id="workspace" aria-busy="true">
+<div class="viewport-card">
+<div class="viewport-top"><strong id="model-name">Franka Panda</strong><span id="model-facts">7 自由度</span><button id="camera" type="button" disabled>重置视角</button></div>
+<div class="viewport" id="viewport" aria-label="机械臂交互三维视图"><div id="load-state" role="status">正在加载机械臂模型…</div></div>
+<div class="viewport-footer"><span>拖动旋转 · 滚轮缩放 · 右键拖动平移</span><span class="axes">X 红 · Y 绿 · Z 蓝</span></div>
+<div class="readout" aria-label="末端位置">
+<div><small>TCP X / m</small><strong id="tcp-x">—</strong></div><div><small>TCP Y / m</small><strong id="tcp-y">—</strong></div><div><small>TCP Z / m</small><strong id="tcp-z">—</strong></div><div><small>场景状态</small><strong id="collision">—</strong></div>
+</div>
+</div>
+<aside class="controls">
+<fieldset id="controls" disabled>
+<section data-panel="fk">
+<h2>关节角</h2><p>拖动滑块，观察局部关节旋转如何改变世界坐标系下的末端位置。</p>
+<div id="joints" class="joints"></div>
+<div class="btn-row"><button id="home" type="button">回到 Home</button><button id="pose-demo" type="button" class="action">试一个姿态</button></div>
+</section>
+<section data-panel="ik" hidden>
+<h2>末端目标</h2><p>拖动三维手柄，或编辑目标位置。切换到旋转后可修改朝向。</p>
+<div class="btn-row"><button id="translate" type="button" aria-pressed="true">平移</button><button id="rotate" type="button" aria-pressed="false">旋转</button></div>
+<div class="coordinate-grid"><label>X / m<input id="target-x" type="number" step="0.01"></label><label>Y / m<input id="target-y" type="number" step="0.01"></label><label>Z / m<input id="target-z" type="number" step="0.01"></label></div>
+<div class="btn-row"><button id="target-here" type="button">对齐当前末端</button><button id="target-demo" type="button">可达示例</button></div>
+<div class="btn-row"><label for="solver">求解方法<select id="solver"><option value="DLS">阻尼最小二乘</option><option value="LM">Levenberg–Marquardt</option><option value="QP">带限位的 QP</option></select></label><button id="solve" class="action" type="button">求解并显示</button></div>
+<p id="ik-result" class="result" role="status">求解后显示位置误差、旋转误差与迭代数。</p>
+</section>
+<section data-panel="plan" hidden>
+<h2>起点、终点与障碍物</h2><p>从第一项实验选择关节姿态，或在第二项把末端目标解成关节角。回来记录为起点或终点。</p>
+<div class="btn-row"><button id="set-start" type="button">当前 → 起点</button><button id="set-goal" type="button">当前 → 终点</button></div>
+<div class="btn-row"><button id="show-start" type="button">查看起点</button><button id="show-goal" type="button">查看终点</button></div>
+<button id="scenario" class="full" type="button">复位为避障对照实验</button>
+<label class="toggle"><input id="box-enabled" type="checkbox">加入盒状障碍物</label>
+<div class="coordinate-grid"><label>X / m<input id="box-x" type="number" step=".01"></label><label>Y / m<input id="box-y" type="number" step=".01"></label><label>Z / m<input id="box-z" type="number" step=".01"></label></div>
+<div class="coordinate-grid single"><label>边长 / m<input id="box-size" type="number" min=".02" max=".8" step=".01"></label></div>
+<label class="toggle"><input id="show-geometry" type="checkbox">显示碰撞检测中心线</label>
+<div class="btn-row"><button id="plan" class="action" type="button">规划路径</button><button id="plan-replay" type="button" disabled>播放结果</button></div>
+<p id="plan-result" class="result" role="status">浅绿色末端点为起点，蓝色为终点。</p>
+</section>
+<section data-panel="trajectory" hidden>
+<h2>轨迹时间线</h2><p>播放浏览器规划，或载入带时间戳的 ROS 轨迹。曲线对应各关节角。</p>
+<div class="btn-row"><button id="recording" type="button">载入 Panda Jazzy 录制</button><label class="file-button">导入 JSON<input id="import" type="file" accept=".json,application/json"></label></div>
+<p id="trajectory-source" class="result" role="status">先载入录制，或去上一项生成路径。</p>
+<label class="timeline-label" for="timeline">进度 <output id="time-output">0.00 / 0.00 s</output></label>
+<input id="timeline" type="range" min="0" max="0" step=".001" value="0" disabled>
+<div class="btn-row"><button id="play" class="action" type="button" disabled>播放</button><button id="restart" type="button" disabled>回到起点</button><button id="download" type="button" disabled>导出 JSON</button></div>
+<label for="rate">播放速度<select id="rate"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<canvas id="joint-chart" aria-label="关节角随轨迹时间变化图表"></canvas><div id="joint-legend" class="chart-legend"></div>
+</section>
+</fieldset>
+</aside>
+</div>
+<section id="lesson" class="lab-lesson" aria-label="实验说明">
+<div data-note="fk"><h2>对照教程 · 模型与 TF</h2><ol><li>在 Home 记下 TCP 三轴位置。</li><li>只移动 J1 并记录 TCP 的变化，再对照 J2 或 J3。</li><li>切换 Panda 和 SR3-C，比较自由度与同一关节角对末端位置的影响。</li></ol><p>这里用模型的基座坐标系和工具中心点。RViz 的法兰、手部与 TCP 可能使用不同的固定偏移。</p><a href="../#rviz-inspect">返回第 2 章 · ROS 图与 TF</a> · <a href="../#robot-files">第 5 章 · 机器人模型</a></div>
+<div data-note="ik" hidden><h2>对照教程 · 位姿目标</h2><ol><li>先对齐当前末端，再平移一小段并求解。</li><li>切到旋转拖动圆环，观察位置和旋转误差。</li><li>用同一个目标比较求解方法，或把目标移远，观察求解失败时的残差。</li></ol><p>数值 IK 在给定初始关节状态、限位和迭代预算下找一组关节角。单次失败并不能证明不存在解。</p><a href="../#rviz-first-plan">返回第 2 章 · 末端交互</a> · <a href="../#api-read">第 4 章 · 目标设置</a></div>
+<div data-note="plan" hidden><h2>对照教程 · 碰撞与规划</h2><ol><li>点击复位为避障对照实验，先关闭盒子并规划，观察关节直连。</li><li>勾上盒子再次规划。蓝绿色线是可播放的末端路径，红色虚线是被阻挡的直连参考。</li><li>移动盒子与起点或终点重叠，观察规划失败。打开中心线，查看近似碰撞几何。</li></ol><p>本实验使用浏览器内的双向 RRT-Connect，并以中心线与扩张盒做离散碰撞检查。它覆盖盒状环境碰撞。MoveIt 的规划场景还会按实际机器人配置检查网格、自碰撞与允许碰撞矩阵。</p><a href="../#scene-rviz">返回第 3 章 · Planning Scene</a> · <a href="../#capstone">第 7 章 · 综合实验</a></div>
+<div data-note="trajectory" hidden><h2>对照教程 · 路径、时间和执行</h2><ol><li>加载 Panda Jazzy 录制，拖动时间线，观察 J1 的轨迹曲线。</li><li>改变播放倍率，观察同一轨迹的演示速度。轨迹的原始时间戳保持不变。</li><li>生成一次浏览器计划并导出 JSON，再重复导入，核对关节顺序、时间和路径。</li></ol><p><a href="./data/panda-moveit.json" download>录制 JSON</a>是本机 Panda mock demo 的 MoveIt 计划，使用原始关节名、位置和时间戳。浏览器采用相邻点之间的线性回放，控制器跟踪、速度和加速度约束由实际 MoveIt 与 ros2_control 环境验证。</p><a href="../#api-run">返回第 4 章 · 执行实验</a> · <a href="../#capstone-report">第 7 章 · 实验记录</a></div>
+</section>
+</main>
+<footer><span>模型与运动学取自 IK-Show</span><a href="./credits.html">来源与许可</a></footer>
+</body>
+</html>

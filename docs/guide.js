@@ -72,3 +72,11 @@ for (const link of outline.querySelectorAll('a[href^="#"]')) {
 
   link.after(contents);
 }
+
+const labEmbed = document.querySelector('#lab-embed');
+window.addEventListener('message', ({ origin, source, data }) => {
+  if (origin !== location.origin || source !== labEmbed?.contentWindow || data?.type !== 'moveit-lab-height') return;
+  if (Number.isFinite(data.height) && data.height > 0 && data.height < 3000) {
+    labEmbed.style.height = `${Math.ceil(data.height)}px`;
+  }
+});

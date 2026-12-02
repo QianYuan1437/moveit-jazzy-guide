@@ -10,7 +10,7 @@
 </head>
 <body>
 <a class="skip" href="#lessons">跳到课程</a>
-<header class="bar"><a href="./" class="brand">MoveIt <span>2</span> 学习手册</a><nav aria-label="页面导航"><a href="#lessons">课程</a><a href="#troubleshoot">排查</a><a href="#references">资料</a></nav></header>
+<header class="bar"><a href="./" class="brand">MoveIt <span>2</span> 学习手册</a><nav aria-label="页面导航"><a href="#visual-lab">3D 实验</a><a href="#lessons">课程</a><a href="#troubleshoot">排查</a><a href="#references">资料</a></nav></header>
 <main>
 <section class="hero">
 <div class="intro"><p class="eyebrow">ROS 2 JAZZY / UBUNTU 24.04</p>
@@ -22,6 +22,12 @@
 <div><small>02</small><strong>move_group</strong><span>结合场景与约束搜索路径</span></div>
 <div><small>03</small><strong>ros2_control</strong><span>执行关节轨迹并反馈状态</span></div>
 </figure>
+</section>
+<section id="visual-lab" class="guide-lab">
+<div><p class="eyebrow">PANDA / xMATE SR3-C</p><h2>在浏览器里操作两套机械臂</h2>
+<p>用 IK-Show 的原始模型对照练习。拖动关节或末端，放置盒子，比较两条规划路径，再按时间回放轨迹。</p></div>
+<a class="lab-link" href="./lab/">打开完整实验室 ↗</a>
+<iframe id="lab-embed" title="Panda 与 xMate SR3-C 网页机械臂实验室" src="./lab/?embed=1" loading="lazy"></iframe>
 </section>
 <div class="layout" id="lessons">
 <aside><nav aria-label="课程目录"><h2>学习路线</h2><a href="#setup">01 · Jazzy 环境</a><a href="#rviz">02 · RViz 规划</a><a href="#scene">03 · 场景与碰撞</a><a href="#api">04 · C++ 与源码</a><a href="#robot">05 · 配置自己的机器人</a><a href="#source">06 · 源码构建</a><a href="#capstone">07 · 综合实验</a><p id="progress" aria-live="polite"></p></nav></aside>
@@ -87,6 +93,7 @@ ros2 launch moveit_resources_panda_moveit_config demo.launch.py \
 </tbody></table>
 
 <h3 id="rviz-first-plan">2.2 依次练习目标、规划和执行</h3>
+<p class="lab-crosslink">可先在<a href="./lab/#ik">网页里拖动末端并做逆运动学</a>，熟悉平移和旋转手柄，再在 RViz 按以下步骤操作。</p>
 <ol>
 <li>等模型完整出现。在左侧 <strong>Displays</strong> 检查 <strong>MotionPlanning</strong> 已启用。若还没有这个显示，点左侧 <strong>Add</strong>，添加 <strong>moveit_rviz_plugin → MotionPlanning</strong>。如果显示已启用但面板被隐藏，从 <strong>Panels</strong> 菜单恢复它。当前视角可用鼠标拖动旋转和滚轮缩放。</li>
 <li>在 <strong>Planning</strong> 选项卡将 <strong>Planning Group</strong> 设为 <code>panda_arm</code>。确认起点为当前状态 <code>&lt;current&gt;</code>。规划组决定规划器能改变哪些关节，Panda 机械臂与夹爪属于不同的组。</li>
@@ -98,6 +105,7 @@ ros2 launch moveit_resources_panda_moveit_config demo.launch.py \
 <figure class="lesson-figure"><img src="./assets/moveit/rviz-goal.png" loading="lazy" alt="官方 MoveIt 教程中的 RViz，Panda 末端带有平移箭头和旋转圆环"><figcaption>用 Interact 操作末端的平移箭头与旋转圆环。截图来自 MoveIt 官方教程，界面细节随 RViz 配置而变化。</figcaption></figure>
 
 <h3 id="rviz-inspect">2.3 在终端 B 对照验证</h3>
+<p class="lab-crosslink">在<a href="./lab/#fk">正运动学实验</a>移动单个关节，观察 TCP 变化，再与下方 ROS TF 输出对照。两者的末端偏移定义可能不同。</p>
 <pre><code>source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=42
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
@@ -121,6 +129,7 @@ ros2 run tf2_ros tf2_echo panda_link0 panda_link8</code></pre>
 <p>给机械臂设置避障目标时，先区分三类问题。起点碰撞意味着规划一开始就没有有效起点。目标碰撞意味着求得的终点关节配置与场景相交。中间路径碰撞则可能通过重新规划绕开。增加规划时间只对仍存在可行路径的情况有帮助。</p>
 
 <h3 id="scene-rviz">3.2 在 RViz 做一组基线与对照实验</h3>
+<p class="lab-crosslink">先到<a href="./lab/#plan">网页避障实验</a>复位并切换盒子开关。它会显示同一起终点下的直连参考和搜索到的避障路径。</p>
 <ol>
 <li>使用上一课的会话。选定一个已成功的近处目标，只点 <strong>Plan</strong> 并保留当前起点。记下末端经过的大致区域。</li>
 <li>切换到 <strong>Scene Objects</strong>。在几何体选择框中选 <strong>Box</strong>，点击添加。把尺寸先设成约 <code>0.10 × 0.10 × 0.10 m</code>。选中场景物体，用位置字段或交互标记把它移到机器人旁边。</li>
@@ -163,6 +172,7 @@ ros2 pkg prefix jazzy_panda_lab</code></pre>
 <p>构建摘要应显示一个包完成，最后一条命令应指向 <code>~/Code/ws_panda_lab/install/jazzy_panda_lab</code>。如果找不到 <code>moveit_ros_planning_interface</code>，先回第一课检查环境和安装前缀。如果构建报 <code>No module named catkin_pkg</code>，查看 CMake 输出中的 Python 路径，确保使用命令指定的 Ubuntu 系统 Python。修改示例时编辑工作区中的源码，随后用同一条 colcon 命令重编。</p>
 
 <h3 id="api-run">4.2 运行三个有区分度的实验</h3>
+<p class="lab-crosslink">可以先在<a href="./lab/#trajectory">轨迹回放</a>加载本机 Panda Jazzy 录制，拖动时间线核对时间戳、J1 变化与三维路径。</p>
 <p>终端 A 保持 Panda 模拟运行。终端 B 加载系统环境与示例工作区，并使用与 A 相同的域和发现范围。</p>
 <pre><code>source /opt/ros/jazzy/setup.bash
 source ~/Code/ws_panda_lab/install/setup.bash
@@ -205,6 +215,7 @@ ros2 interface show moveit_msgs/action/MoveGroup</code></pre>
 <p class="lesson-goal"><strong>验收目标</strong> 先以已知正确的 Panda 模型做一份独立配置，逐项理解必需文件。然后将相同流程用于你自己的 URDF 或 xacro。</p>
 
 <h3 id="robot-files">5.1 先拆开一份能跑的配置</h3>
+<p class="lab-crosslink">在<a href="./lab/?robot=sr3#fk">SR3-C 正运动学视图</a>和 Panda 之间切换，比较关节数量、限位与末端坐标。</p>
 <pre><code>source /opt/ros/jazzy/setup.bash
 panda_share="$(ros2 pkg prefix --share moveit_resources_panda_moveit_config)"
 ls "$panda_share/config"
@@ -334,6 +345,7 @@ ros2 launch jazzy_panda_lab plan.launch.py delta:=0.15 | tee ~/Code/panda-run/pl
 <p>第一次保持 <code>execute</code> 默认值。把当前 <code>panda_joint1</code>、规划日志里的目标角和轨迹点数记下来。重复规划两次，允许采样式规划器产生不同数量的轨迹点。三次结果都应到达同一个关节目标。</p>
 
 <h3 id="capstone-compare">7.2 制造碰撞、对照规划、再执行</h3>
+<p class="lab-crosslink">可以先用<a href="./lab/#plan">浏览器规划对照</a>完成一次基线和障碍物实验，将轨迹切到时间线播放并导出 JSON。</p>
 <ol>
 <li>终端 C 加载同一个 ROS Domain，运行第三课 <code>scene_probe.py 20</code>。不要同时移动机械臂，让状态有效性探针能够对同一关节向量进行比较。</li>
 <li>看到 <code>With box: valid=False</code> 后，在终端 B 立即重新运行仅规划命令。观察规划器是报告无效起点、移动起点附近采样，还是无法找到路径。MoveIt 规划适配器的设置会影响这个表现，服务探针的碰撞结果仍应一致。</li>

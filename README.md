@@ -8,6 +8,14 @@
 - `docs/examples/jazzy_panda_lab/` 可复制到 colcon 工作区编译，含源码、launch 和依赖说明。
 - `docs/assets/moveit/` 的截图来自课程所引用的 MoveIt 官方教程版本，目录中附 BSD 3-Clause 许可。
 
+## 机械臂实验室
+
+[打开实验室](https://qianyuan1437.github.io/moveit-jazzy-guide/lab/)。Panda 与珞石 xMate SR3-C 的 GLB、关节参数和运动学代码来自 IK-Show，许可证与固定版本见 `docs/lab/credits.html`。课程首页嵌入同一个实验室，各章也可直接打开对应实验模式。
+
+浏览器可运行关节正运动学、末端逆运动学、盒子避障和轨迹回放，并可重放本机 MoveIt 生成的 Panda 轨迹。浏览器避障使用连杆中心线和扩张盒的近似检查。关节轨迹可导入或导出 JSON。
+
+修改 `lab-src/` 后执行 `npm ci` 和 `npm run build:lab`，将重新生成的 `docs/lab/lab.bundle.js` 与源码一起提交。GitHub Pages 直接从 `docs/` 提供静态文件。
+
 ## 本地预览
 
 ```bash

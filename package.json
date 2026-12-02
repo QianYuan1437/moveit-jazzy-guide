@@ -1,0 +1,14 @@
+{
+  "name": "moveit-jazzy-guide",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:lab": "esbuild lab-src/lab.js --bundle --minify --legal-comments=eof --format=esm --outfile=docs/lab/lab.bundle.js"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

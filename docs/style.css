@@ -76,3 +76,16 @@ footer { color: var(--muted); }
 @media (min-width: 741px) {
   aside nav { max-height: calc(100vh - 3.2rem); overflow: auto; }
 }
+
+.guide-lab { width: min(94vw, 1370px); margin: 2.1rem auto 0; display: grid; grid-template-columns: 1fr auto; gap: .8rem 1rem; align-items: end; }
+.guide-lab h2 { font-size: clamp(1.5rem, 3vw, 2.45rem); line-height: 1.2; margin: .25rem 0; }
+.guide-lab p { margin: .3rem 0; }
+.guide-lab p:not(.eyebrow) { color: var(--muted); }
+.lab-link { color: #fff; background: var(--dark); text-decoration: none; padding: .55rem .75rem; align-self: center; white-space: nowrap; }
+#lab-embed { display: block; grid-column: 1 / -1; width: 100%; height: 785px; border: 1px solid var(--line); background: #f3f5f0; }
+.lab-crosslink { border-left: 3px solid #709482; padding: .4rem .7rem; background: #e8efe4; }
+@media (max-width: 620px) {
+  .guide-lab { grid-template-columns: 1fr; }
+  .lab-link { justify-self: start; }
+  .bar { flex-wrap: wrap; }
+}

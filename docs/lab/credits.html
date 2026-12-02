@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>来源与许可 · 机械臂实验室</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./lab.css">
+</head>
+<body class="lab-page">
+<header class="bar"><a class="brand" href="../">MoveIt <span>2</span> 学习手册</a><nav><a href="./">机械臂实验室</a></nav></header>
+<main class="lab-shell">
+<section class="lab-lesson">
+<h1>来源与许可</h1>
+<ul>
+<li>机器人 GLB、关节链参数、视觉渲染、正运动学与数值 IK 复用 <a href="https://github.com/QianYuan1437/IK-Show/tree/bbba7e96b7f97b9edcc5980a3275195782b386f9">IK-Show 的固定版本</a>。代码以 <a href="./IK-Show-LICENSE.txt">MIT 许可</a>提供。</li>
+<li>Franka Panda 网格由 IK-Show 从 <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/franka_emika_panda">MuJoCo Menagerie</a> 导出。手指固定为张开，包含工具中心点。<a href="./models/panda/LICENSE.txt">Apache 2.0 许可</a></li>
+<li>珞石 xMate SR3-C 网格由 IK-Show 从 <a href="https://github.com/RokaeRobot/rokae_ros2">ROKAE ROS 2 描述</a>导出。工具中心点取法兰中心。<a href="./models/sr3/LICENSE.txt">Apache 2.0 许可</a></li>
+<li>浏览器渲染依赖 <a href="https://github.com/mrdoob/three.js">Three.js</a>。<a href="./three-LICENSE.txt">MIT 许可</a></li>
+<li><a href="./data/panda-moveit.json">Panda 轨迹录制</a>来自本机 ROS 2 Jazzy、MoveIt 2.12.4 和 OMPL。起点为 mock demo 默认关节状态，目标只让 J1 增加 0.55 rad，轨迹由 <code>/move_action</code> 的仅规划响应取得。</li>
+</ul>
+</section>
+</main>
+</body>
+</html>
