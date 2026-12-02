@@ -190,7 +190,9 @@ export class RobotScene {
   private readonly listeners = new Set<TargetListener>()
   private readonly resizeObserver: ResizeObserver
   private readonly visibilityObserver: IntersectionObserver
-  private visible = true
+  private visible = false
+  private pendingFrame = 0
+  private readonly onVisibilityChange = () => this.invalidate()
   private qCur: number[]
   private disposed = false
   private readonly transparent: boolean
@@ -240,6 +242,7 @@ export class RobotScene {
     this.orbit = new OrbitControls(camera, renderer.domElement)
     this.orbit.enableDamping = true
     this.orbit.dampingFactor = 0.12
+    this.orbit.addEventListener('change', this.onVisibilityChange)
     this.orbit.maxDistance = 8
     this.orbit.minDistance = 0.3
     this.resetCamera()
@@ -279,6 +282,7 @@ export class RobotScene {
       if (!dragging) this.emitTarget(false)
     })
     this.gizmo.addEventListener('objectChange', () => this.emitTarget(this.gizmo.dragging))
+    this.gizmo.addEventListener('change', this.onVisibilityChange)
 
     // TCP trail.
     const trailGeo = new THREE.BufferGeometry()
@@ -297,13 +301,25 @@ export class RobotScene {
     this.resizeObserver.observe(container)
     this.visibilityObserver = new IntersectionObserver((entries) => {
       this.visible = entries.some((e) => e.isIntersecting)
+      this.invalidate()
     })
     this.visibilityObserver.observe(container)
     this.resize()
-    renderer.setAnimationLoop(() => this.frame())
+    document.addEventListener('visibilitychange', this.onVisibilityChange)
   }
 
   // --------------------------------------------------------------------------- public API
+
+  /** Schedule at most one render. Orbit damping requests subsequent frames as needed. */
+  invalidate(): void {
+    if (this.disposed || !this.visible || document.hidden || this.pendingFrame) return
+    this.pendingFrame = requestAnimationFrame(() => {
+      this.pendingFrame = 0
+      if (this.disposed || !this.visible || document.hidden) return
+      this.orbit.update()
+      this.renderer.render(this.scene, this.camera)
+    })
+  }
 
   get q(): number[] {
     return this.qCur.slice()
@@ -317,6 +333,7 @@ export class RobotScene {
     poseToMatrix(f.ee.p, f.ee.R, this.tcpTriad.matrix)
     this.tcpTriad.matrixWorldNeedsUpdate = true
     if (this.trailEnabled) this.pushTrail(f.ee.p)
+    this.invalidate()
   }
 
   /** Add a semi-transparent copy of the robot at configuration q. */
@@ -355,6 +372,7 @@ export class RobotScene {
     ghost.meshes.push(...pre.meshes)
     this.ghosts.push(ghost)
     this.scene.add(ghost.group)
+    this.invalidate()
     return ghost.group
   }
 
@@ -369,12 +387,14 @@ export class RobotScene {
       }
     }
     this.ghosts.length = 0
+    this.invalidate()
   }
 
   /** Move the target marker (does not emit a change event). */
   setTarget(pose: Pose): void {
     poseToMatrix(pose.p, pose.R, _m).decompose(this.target.position, this.target.quaternion, this.target.scale)
     this.target.updateMatrixWorld()
+    this.invalidate()
   }
 
   getTarget(): Pose {
@@ -387,6 +407,7 @@ export class RobotScene {
     this.target.visible = on
     this.gizmo.enabled = on
     this.gizmoHelper.visible = on
+    this.invalidate()
   }
 
   setGizmoMode(mode: GizmoMode): void {
@@ -403,16 +424,19 @@ export class RobotScene {
     this.trailEnabled = on
     this.trail.visible = on
     if (!on) this.clearTrail()
+    this.invalidate()
   }
 
   clearTrail(): void {
     this.trailCount = 0
     this.trail.geometry.setDrawRange(0, 0)
+    this.invalidate()
   }
 
   setDark(dark: boolean): void {
     this.scene.background = this.transparent ? null : new THREE.Color(dark ? 0x1b1b1f : 0xf3f4f6)
     this.grid.visible = !this.transparent
+    this.invalidate()
     this.grid.children.forEach((c, i) => {
       const mat = (c as THREE.LineSegments).material as THREE.LineBasicMaterial
       mat.color.set(dark ? (i === 0 ? 0x3a3a44 : 0x2a2a31) : i === 0 ? 0xc4c8cf : 0xe0e3e8)
@@ -428,7 +452,8 @@ export class RobotScene {
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
-    this.renderer.setAnimationLoop(null)
+    cancelAnimationFrame(this.pendingFrame)
+    document.removeEventListener('visibilitychange', this.onVisibilityChange)
     this.resizeObserver.disconnect()
     this.visibilityObserver.disconnect()
     this.listeners.clear()
@@ -537,11 +562,6 @@ export class RobotScene {
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
-  }
-
-  private frame(): void {
-    if (!this.visible) return
-    this.orbit.update()
-    this.renderer.render(this.scene, this.camera)
+    this.invalidate()
   }
 }

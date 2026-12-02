@@ -5,24 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="从 ROS 2 Jazzy 开始，用 Panda 机械臂学习 MoveIt 2、RViz、碰撞检测与机器人配置。">
 <title>MoveIt 2 学习手册 · ROS 2 Jazzy</title>
+<script src="./theme.js"></script>
 <link rel="stylesheet" href="./style.css">
 <script defer src="./guide.js"></script>
 </head>
 <body>
 <a class="skip" href="#lessons">跳到课程</a>
-<header class="bar"><a href="./" class="brand">MoveIt <span>2</span> 学习手册</a><nav aria-label="页面导航"><a href="#visual-lab">3D 实验</a><a href="#lessons">课程</a><a href="#troubleshoot">排查</a><a href="#references">资料</a></nav></header>
+<header class="bar">
+<div class="bar-brand"><a href="./" class="brand"><span class="brand-icon" aria-hidden="true">M</span> MoveIt 2 Jazzy</a>
+<button class="search-trigger" type="button" id="search-open"><span aria-hidden="true">⌕</span> 搜索 <kbd>Ctrl K</kbd></button></div>
+<nav aria-label="页面导航"><a href="#lessons">指南</a><a href="#visual-lab">交互演示</a><a href="#troubleshoot">排查</a><a href="#references">资料</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span aria-hidden="true"></span></button><a class="repo-link" href="https://github.com/QianYuan1437/moveit-jazzy-guide">GitHub</a></nav>
+</header>
+<dialog id="search" class="search-dialog" aria-label="搜索教程">
+<form method="dialog"><label class="search-label" for="search-query">搜索教程</label><button type="submit" aria-label="关闭搜索">Esc</button></form>
+<input id="search-query" type="search" placeholder="例如：碰撞、关节、ros2 control" autocomplete="off">
+<ul id="search-results" aria-live="polite"></ul>
+</dialog>
 <main>
 <section class="hero">
-<div class="intro"><p class="eyebrow">ROS 2 JAZZY / UBUNTU 24.04</p>
-<h1>让机械臂<br>规划第一条路径</h1>
-<p>从 Panda 的 RViz 演示开始，亲手规划、避障和执行。照着站内实验完成 ROS 2 排查、C++ 编译和机器人配置，再沿真实请求读懂 MoveIt 2 源码。</p>
-<a class="primary" href="#setup">开始第一课 <span aria-hidden="true">↘</span></a></div>
-<figure class="flow"><figcaption>一次运动规划的数据流</figcaption>
-<div><small>01</small><strong>RViz</strong><span>指定起点与目标</span></div>
-<div><small>02</small><strong>move_group</strong><span>结合场景与约束搜索路径</span></div>
-<div><small>03</small><strong>ros2_control</strong><span>执行关节轨迹并反馈状态</span></div>
-</figure>
+<div class="intro"><h1><span>MoveIt 2 Jazzy</span>机械臂运动规划<br>学习手册</h1>
+<p>用 Panda 和珞石 xMate SR3-C 学习关节运动、逆运动学、避障和轨迹执行，在网页实验与本机 ROS 2 Jazzy 之间对照验证。</p>
+<div class="hero-actions"><a class="primary" href="#setup">开始阅读</a><a href="#visual-lab">交互演示</a><a href="./lab/#trajectory">轨迹回放</a></div></div>
+<figure class="hero-image"><img src="./assets/moveit/ik-show-hero.png" alt="Panda 机械臂到达同一个末端目标的多组逆运动学解" width="1280" height="1200"></figure>
 </section>
+<nav class="feature-grid" aria-label="教程主题">
+<a href="#setup"><strong>Jazzy 环境</strong><span>检查 ROS 2 版本、安装 MoveIt 和 Panda 控制器。</span></a>
+<a href="#rviz"><strong>RViz 运动规划</strong><span>设置起点与目标，规划轨迹并对照关节状态与 TF。</span></a>
+<a href="#scene"><strong>规划场景与碰撞</strong><span>加入障碍物，用状态有效性服务验证前后差异。</span></a>
+<a href="#api"><strong>MoveIt C++ 接口</strong><span>编译完整示例，验证仅规划、执行和越限拒绝。</span></a>
+<a href="#robot"><strong>机器人配置</strong><span>用 Setup Assistant 建立规划组、求解器和控制器映射。</span></a>
+<a href="#capstone"><strong>综合实验</strong><span>重做 Panda 规划和避障，记录可复现的结果。</span></a>
+</nav>
 <section id="visual-lab" class="guide-lab">
 <div><p class="eyebrow">PANDA / xMATE SR3-C</p><h2>在浏览器里操作两套机械臂</h2>
 <p>用 IK-Show 的原始模型对照练习。拖动关节或末端，放置盒子，比较两条规划路径，再按时间回放轨迹。</p></div>

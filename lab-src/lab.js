@@ -125,6 +125,7 @@ function refreshCollision() {
   decoration.obstacle.material.color.set(colliding ? 0xc43c46 : 0xe08127);
   status('collision', !box.enabled ? '无障碍物' : colliding ? '碰撞' : '通过', colliding ? 'error' : '');
   if (decoration.skeleton.visible) setLine(decoration.skeleton, centerline(view.kin, view.q));
+  view.invalidate();
 }
 
 function setJoints(q) {
@@ -221,12 +222,14 @@ async function switchRobot(id) {
   try {
     const model = await RobotScene.create($('viewport'), {
       assetsUrl: new URL(`./models/${id}/`, location.href).href, gizmo: false, shadows: false,
+      dark: document.documentElement.dataset.theme === 'dark',
     });
     if (currentGeneration !== generation) {
       model.dispose();
       return false;
     }
     view = model;
+    view.setDark(document.documentElement.dataset.theme === 'dark');
     resetCamera();
     robot = id;
     decoration = makeDecorations();
@@ -374,11 +377,17 @@ function play() {
   playbackFrame = requestAnimationFrame(advance);
 }
 
+function chartColors() {
+  return document.documentElement.dataset.theme === 'dark'
+    ? ['#73d3ad', '#b5a3ff', '#ff9d87', '#86bdff', '#ffc57e', '#76d6db', '#ffa9d1']
+    : colors;
+}
+
 function updateLegend() {
   $('joint-legend').replaceChildren(...view.kin.spec.joint_names.map((_, i) => {
     const item = document.createElement('span');
     const swatch = document.createElement('i');
-    swatch.style.backgroundColor = colors[i];
+    swatch.style.backgroundColor = chartColors()[i];
     item.append(swatch, 'J' + (i + 1));
     return item;
   }));
@@ -396,11 +405,12 @@ function drawChart() {
     canvas.height = Math.floor(height * ratio);
   }
   const ctx = canvas.getContext('2d');
+  const dark = document.documentElement.dataset.theme === 'dark';
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, width, height);
   ctx.font = '11px system-ui';
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#536860';
+  ctx.fillStyle = dark ? '#b9b9c2' : '#606069';
   if (!points.length) {
     ctx.fillText('载入轨迹后显示关节角曲线', 14, 25);
     return;
@@ -423,7 +433,7 @@ function drawChart() {
   const end = points.at(-1).t;
   const x = (time) => left + time / end * (right - left);
   const y = (angle) => bottom - (angle - low) / (high - low) * (bottom - top);
-  ctx.strokeStyle = '#d5dfd7';
+  ctx.strokeStyle = dark ? '#43434b' : '#e2e2e5';
   ctx.lineWidth = 1;
   for (let i = 0; i <= 4; i++) {
     const angle = low + (high - low) * i / 4;
@@ -439,7 +449,7 @@ function drawChart() {
   ctx.textAlign = 'right';
   ctx.fillText(end.toFixed(2) + ' s', right, height - 7);
   for (let joint = 0; joint < view.kin.n; joint++) {
-    ctx.strokeStyle = colors[joint];
+    ctx.strokeStyle = chartColors()[joint];
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     shown.forEach((point, i) => {
@@ -447,7 +457,7 @@ function drawChart() {
     });
     ctx.stroke();
   }
-  ctx.strokeStyle = '#23372f';
+  ctx.strokeStyle = dark ? '#dcdce2' : '#3c3c43';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(x(trajectoryTime), top);
@@ -546,6 +556,12 @@ $('import').addEventListener('change', async (event) => {
   } catch (error) {
     status('trajectory-source', error.message, 'error');
   }
+});
+window.addEventListener('guide-theme-change', ({ detail }) => {
+  if (!view) return;
+  view.setDark(detail === 'dark');
+  updateLegend();
+  drawChart();
 });
 new ResizeObserver(drawChart).observe($('joint-chart'));
 

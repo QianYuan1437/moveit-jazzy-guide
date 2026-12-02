@@ -80,3 +80,72 @@ window.addEventListener('message', ({ origin, source, data }) => {
     labEmbed.style.height = `${Math.ceil(data.height)}px`;
   }
 });
+
+const search = document.querySelector('#search');
+const searchField = document.querySelector('#search-query');
+const searchResults = document.querySelector('#search-results');
+const searchIndex = [...document.querySelectorAll('.lessons h2, .lessons h3[id]')].map((heading) => {
+  const section = heading.closest('section');
+  const topic = section.querySelector('h2').textContent;
+  const text = [];
+  for (let sibling = heading.nextElementSibling;
+       sibling && !sibling.matches('h2, h3'); sibling = sibling.nextElementSibling) {
+    text.push(sibling.textContent);
+  }
+  return { title: heading.textContent, topic, id: heading.id || section.id, text: text.join(' ') };
+});
+
+function showSearchResults() {
+  const keywords = searchField.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const entries = searchIndex.filter((entry) => keywords.every((keyword) =>
+    (entry.title + ' ' + entry.topic + ' ' + entry.text).toLowerCase().includes(keyword)));
+  searchResults.replaceChildren();
+  if (!entries.length) {
+    const empty = document.createElement('li');
+    empty.textContent = '没有匹配的小节。';
+    searchResults.append(empty);
+    return;
+  }
+  for (const entry of entries.slice(0, 9)) {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = '#' + entry.id;
+    link.textContent = entry.title;
+    if (entry.topic !== entry.title) {
+      const context = document.createElement('small');
+      context.textContent = entry.topic;
+      link.append(context);
+    }
+    link.addEventListener('click', () => search.close());
+    item.append(link);
+    searchResults.append(item);
+  }
+}
+
+function openSearch() {
+  if (!search.open) search.showModal();
+  showSearchResults();
+  searchField.select();
+}
+
+document.querySelector('#search-open').addEventListener('click', openSearch);
+searchField.addEventListener('input', showSearchResults);
+searchField.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') searchResults.querySelector('a')?.click();
+  if (event.key === 'ArrowDown') {
+    event.preventDefault();
+    searchResults.querySelector('a')?.focus();
+  }
+});
+document.addEventListener('keydown', (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    openSearch();
+  }
+});
+const searchUrl = new URL(location.href);
+if (searchUrl.searchParams.get('search') === '1') {
+  searchUrl.searchParams.delete('search');
+  history.replaceState(null, '', searchUrl);
+  openSearch();
+}
