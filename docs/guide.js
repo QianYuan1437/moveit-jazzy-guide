@@ -1,10 +1,66 @@
+const params = new URLSearchParams(location.search);
+if (location.hash === '#notebook-help') document.querySelector('#notebook-help').open = true;
+let distro = params.get('ros');
+if (!['humble', 'jazzy'].includes(distro)) {
+  try { distro = localStorage.getItem('moveit-ros'); } catch { /* Use the default. */ }
+}
+if (distro !== 'humble') distro = 'jazzy';
+try { localStorage.setItem('moveit-ros', distro); } catch { /* URL selection still works. */ }
+const versions = document.querySelector('.versions');
+versions.hidden = false;
+versions.querySelector(`[data-version="${distro}"]`).setAttribute('aria-current', 'page');
+
+// Render before indexing and adding copy controls. Keep the repository and ROS package names intact.
+const localLab = distro === 'humble' && params.get('local') === '1';
+if (distro === 'humble') {
+  document.title = 'MoveIt 2 学习手册 · ROS 2 Humble';
+  for (const label of document.querySelectorAll('[data-distro]')) label.textContent = 'Humble';
+  document.querySelector('[data-ubuntu]').textContent = '22.04';
+  for (const link of document.querySelectorAll('#references a[href*="/jazzy"]')) {
+    link.href = link.href.replace('/jazzy', '/humble');
+  }
+  document.querySelector('#local-lab').hidden = !localLab;
+  if (localLab) {
+    versions.querySelector('[data-version=humble]').href = '?ros=humble&local=1';
+    document.querySelector('#local-start').hidden = false;
+  }
+  for (const code of document.querySelectorAll('.lessons code')) {
+    let value = code.textContent
+      .replaceAll('Ubuntu-24.04', 'Ubuntu-22.04')
+      .replaceAll('ros-jazzy-', 'ros-humble-')
+      .replaceAll('/opt/ros/jazzy', '/opt/ros/humble')
+      .replaceAll('ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST', 'ROS_LOCALHOST_ONLY=1')
+      .replaceAll('ROS_AUTOMATIC_DISCOVERY_RANGE', 'ROS_LOCALHOST_ONLY')
+      .replaceAll(/\b(ws_panda_lab|ws_robot_config|panda-run)\b/g, '$1_humble')
+      .replaceAll('ws_moveit_jazzy', 'ws_moveit_humble')
+      .replaceAll(' moveit2/moveit2_jazzy.repos', '')
+      .replaceAll('--branch main', '--branch humble')
+      .replaceAll('--branch jazzy', '--branch humble')
+      .replaceAll('--rosdistro jazzy', '--rosdistro humble');
+    if (value === 'jazzy') value = 'humble';
+    if (localLab && !code.closest('#source, #apt-install')) {
+      value = value.replace('source /opt/ros/humble/setup.bash', 'source ~/Code/ws_panda_lab_humble/panda.bash');
+    }
+    if (code.textContent !== value) code.textContent = value;
+  }
+}
+
+for (const row of document.querySelectorAll('.notebook-list li[data-topic]')) {
+  const nav = row.querySelector('.nb-actions').cloneNode(true);
+  const chapter = document.getElementById(row.dataset.topic);
+  const label = document.createElement('strong');
+  label.textContent = 'Humble · Notebook';
+  nav.prepend(label);
+  chapter.querySelector('.lesson-goal').after(nav);
+}
 const lessons = [...document.querySelectorAll('[data-lesson]')];
 const progress = document.querySelector('#progress');
-const storageKey = 'moveit-jazzy-progress';
+const storageKey = `moveit-${distro}-progress`;
 
 let completed = {};
 try {
-  completed = JSON.parse(localStorage.getItem(storageKey)) || {};
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) completed = saved;
 } catch {
   // The checkboxes remain usable when storage is unavailable.
 }
@@ -12,6 +68,13 @@ try {
 function updateProgress() {
   const count = lessons.filter((lesson) => lesson.checked).length;
   progress.textContent = `已完成 ${count} / ${lessons.length} 课`;
+  document.querySelector('#home-progress').textContent = progress.textContent;
+  const resume = document.querySelector('#resume');
+  const next = lessons.find(lesson => !lesson.checked);
+  const target = next?.dataset.lesson ?? 'capstone';
+  const title = document.querySelector(`.route-group a[href="#${target}"]`).textContent;
+  resume.href = '#' + target;
+  resume.textContent = !next ? '复习综合实验' : count ? '继续学习 · ' + title : '开始学习';
   document.querySelector('#progress-bar').value = count;
   for (const lesson of lessons) {
     const route = document.querySelector(`.route-group a[href="#${lesson.dataset.lesson}"]`);
@@ -173,7 +236,7 @@ const searchIndex = [...document.querySelectorAll('.lessons h2, .lessons h3[id]'
   const text = [];
   for (let sibling = heading.nextElementSibling;
        sibling && !sibling.matches('h2, h3'); sibling = sibling.nextElementSibling) {
-    text.push(sibling.textContent);
+    if (!sibling.hidden) text.push(sibling.textContent);
   }
   return { title: heading.textContent, topic, id: heading.id || section.id, text: text.join(' ') };
 });
@@ -214,6 +277,10 @@ function openSearch() {
 document.querySelector('#search-open').addEventListener('click', openSearch);
 searchField.addEventListener('input', showSearchResults);
 searchField.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    search.close();
+  }
   if (event.key === 'Enter') searchResults.querySelector('a')?.click();
   if (event.key === 'ArrowDown') {
     event.preventDefault();

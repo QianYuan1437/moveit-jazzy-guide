@@ -1,0 +1,20 @@
+.reader { max-width: 960px; margin: 0 auto; padding: 1.4rem 1.25rem 4rem; }
+.reader h1 { font-size: clamp(1.8rem, 4vw, 2.55rem); line-height: 1.22; margin: 2.2rem 0 1rem; }
+.reader h2 { font-size: 1.4rem; margin: 2.25rem 0 .4rem; }
+.reader p { margin: .55rem 0; line-height: 1.82; }
+.reader .notice, .chapter-nav span { font-size: .86rem; color: var(--muted); }
+.chapter-nav { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: space-between; margin: .6rem 0 1.3rem; }
+.chapter-nav:last-child { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.cell { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: .7rem; margin-block: 1.2rem; }
+.cell > span { font: 600 .86rem/1.5 ui-monospace, monospace; color: var(--brand); padding-top: 1rem; }
+.cell pre { margin: 0; border: 1px solid var(--line); }
+.cell :is(.k, .kn, .kc, .ow) { color: var(--brand); font-weight: 650; }
+.cell :is(.s, .s1, .s2, .sa, .sd) { color: #007058; }
+.cell :is(.mi, .mf, .nf) { color: #963c26; }
+[data-theme=dark] .cell :is(.s, .s1, .s2, .sa, .sd) { color: #74dab7; }
+[data-theme=dark] .cell :is(.mi, .mf, .nf) { color: #ffb79b; }
+@media (max-width: 650px) {
+  .cell { display: block; }
+  .cell pre { margin-top: .35rem; }
+  .reader .hero-actions a { flex: 1 1 auto; justify-content: center; }
+}

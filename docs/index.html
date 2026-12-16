@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="从 ROS 2 Jazzy 开始，用 Panda 机械臂学习 MoveIt 2、RViz、碰撞检测与机器人配置。">
+<meta name="description" content="选择 ROS 2 Humble 或 Jazzy，用 Panda 机械臂学习 MoveIt 2、RViz、碰撞检测与机器人配置。">
 <title>MoveIt 2 学习手册 · ROS 2 Jazzy</title>
 <script src="./theme.js"></script>
 <link rel="stylesheet" href="./style.css">
@@ -12,30 +12,55 @@
 <body>
 <a class="skip" href="#lessons">跳到课程</a>
 <header class="bar">
-<div class="bar-brand"><a href="./" class="brand"><span class="brand-icon" aria-hidden="true">M</span> MoveIt 2 Jazzy</a>
+<div class="bar-brand"><a href="#home" class="brand"><span class="brand-icon" aria-hidden="true">M</span> MoveIt 2 <small data-distro>Jazzy</small></a>
 <button class="search-trigger" type="button" id="search-open"><span aria-hidden="true">⌕</span> 搜索 <kbd>Ctrl K</kbd></button></div>
-<nav aria-label="页面导航"><a href="#lessons">指南</a><a href="#visual-lab">交互演示</a><a href="#troubleshoot">排查</a><a href="#references">资料</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span aria-hidden="true"></span></button><a class="repo-link" href="https://github.com/QianYuan1437/moveit-jazzy-guide">GitHub</a></nav>
+<nav aria-label="页面导航"><a href="#lessons">指南</a><a href="#notebooks">Notebook</a><a href="#visual-lab">交互演示</a><a href="#troubleshoot">排查</a><a href="#references">资料</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span aria-hidden="true"></span></button><a class="repo-link" href="https://github.com/QianYuan1437/moveit-jazzy-guide">GitHub</a></nav>
 </header>
 <dialog id="search" class="search-dialog" aria-label="搜索教程">
 <form method="dialog"><label class="search-label" for="search-query">搜索教程</label><button type="submit" aria-label="关闭搜索">Esc</button></form>
 <input id="search-query" type="search" placeholder="例如：碰撞、关节、ros2 control" autocomplete="off">
 <ul id="search-results" aria-live="polite"></ul>
 </dialog>
-<main>
+<main id="home">
 <section class="hero">
-<div class="intro"><h1><span>MoveIt 2 Jazzy</span>机械臂运动规划<br>学习手册</h1>
-<p>用 Panda 和珞石 xMate SR3-C 学习关节运动、逆运动学、避障和轨迹执行，在网页实验与本机 ROS 2 Jazzy 之间对照验证。</p>
-<div class="hero-actions"><a class="primary" href="#setup">开始阅读</a><a href="#visual-lab">交互演示</a><a href="./lab/#trajectory">轨迹回放</a></div></div>
+<div class="intro"><h1><span>MoveIt 2</span>机械臂运动规划</h1>
+<p>从拖动 Panda 末端开始，学会规划轨迹、检查碰撞，再用 C++ 控制模拟机械臂。</p>
+<nav class="versions" aria-label="选择 ROS 2 版本" hidden>
+<a href="?ros=humble" data-version="humble"><strong>Humble</strong>Ubuntu 22.04</a>
+<a href="?ros=jazzy" data-version="jazzy"><strong>Jazzy</strong>Ubuntu 24.04</a>
+</nav>
+<div class="study-status"><span id="home-progress"></span><a href="#setup-terminal">如何确认版本？</a></div>
+<div id="local-start" hidden><a href="#rviz-bringup">本机 WSL · 查看 Panda 启动命令</a></div>
+<div class="hero-actions"><a class="primary" id="resume" href="#setup">开始学习</a><a href="#notebooks">Jupyter 练习</a><a href="#visual-lab">交互演示</a></div></div>
 <figure class="hero-image"><img src="./assets/moveit/ik-show-hero.png" alt="Panda 机械臂到达同一个末端目标的多组逆运动学解" width="1280" height="1200"></figure>
 </section>
 <nav class="feature-grid" aria-label="教程主题">
-<a href="#setup"><strong>Jazzy 环境</strong><span>检查 ROS 2 版本、安装 MoveIt 和 Panda 控制器。</span></a>
+<a href="#setup"><strong><b data-distro>Jazzy</b> 环境</strong><span>核对 ROS 版本，检查 Panda 演示依赖。</span></a>
 <a href="#rviz"><strong>RViz 运动规划</strong><span>设置起点与目标，规划轨迹并对照关节状态与 TF。</span></a>
 <a href="#scene"><strong>规划场景与碰撞</strong><span>加入障碍物，用状态有效性服务验证前后差异。</span></a>
 <a href="#api"><strong>MoveIt C++ 接口</strong><span>编译完整示例，验证仅规划、执行和越限拒绝。</span></a>
 <a href="#robot"><strong>机器人配置</strong><span>用 Setup Assistant 建立规划组、求解器和控制器映射。</span></a>
 <a href="#capstone"><strong>综合实验</strong><span>重做 Panda 规划和避障，记录可复现的结果。</span></a>
 </nav>
+<section id="notebooks" class="notebook-list">
+<p class="eyebrow">ROS 2 HUMBLE / PYTHON 3.10</p>
+<h2>七章 Jupyter Notebook</h2>
+<p>点击章节预览代码，或在本机 Jupyter 里修改参数、运行实验。七章可独立打开，模拟实验请逐个运行。</p>
+<ol>
+<li data-topic="setup"><span class="nb-number">01</span><a class="nb-title" href="./notebooks/01-environment.html">确认内核与规划环境</a><div class="nb-actions"><a href="./notebooks/01-environment.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/01-environment.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/01-environment.ipynb" download>下载</a></div></li>
+<li data-topic="rviz"><span class="nb-number">02</span><a class="nb-title" href="./notebooks/02-planning.html">从关节状态到第一条轨迹</a><div class="nb-actions"><a href="./notebooks/02-planning.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/02-planning.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/02-planning.ipynb" download>下载</a></div></li>
+<li data-topic="scene"><span class="nb-number">03</span><a class="nb-title" href="./notebooks/03-collision.html">验证一次可重复的碰撞</a><div class="nb-actions"><a href="./notebooks/03-collision.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/03-collision.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/03-collision.ipynb" download>下载</a></div></li>
+<li data-topic="api"><span class="nb-number">04</span><a class="nb-title" href="./notebooks/04-cpp.html">在 Notebook 里调用 C++ 节点</a><div class="nb-actions"><a href="./notebooks/04-cpp.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/04-cpp.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/04-cpp.ipynb" download>下载</a></div></li>
+<li data-topic="robot"><span class="nb-number">05</span><a class="nb-title" href="./notebooks/05-configuration.html">检查 Panda 机器人配置</a><div class="nb-actions"><a href="./notebooks/05-configuration.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/05-configuration.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/05-configuration.ipynb" download>下载</a></div></li>
+<li data-topic="source"><span class="nb-number">06</span><a class="nb-title" href="./notebooks/06-workspace.html">编译并验证工作区覆盖层</a><div class="nb-actions"><a href="./notebooks/06-workspace.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/06-workspace.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/06-workspace.ipynb" download>下载</a></div></li>
+<li data-topic="capstone"><span class="nb-number">07</span><a class="nb-title" href="./notebooks/07-mujoco.html">用 MuJoCo 复核 MoveIt 轨迹</a><div class="nb-actions"><a href="./notebooks/07-mujoco.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/07-mujoco.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/07-mujoco.ipynb" download>下载</a></div></li>
+</ol>
+<details id="notebook-help">
+<summary>如何启动本机 Jupyter？</summary>
+<p>已配置本课程的 WSL 用户在 Ubuntu 终端运行 <code>bash ~/MoveIt/start.sh</code>，使用终端显示的带令牌链接首次登录。若服务已启动，可运行 <code>~/miniconda3/envs/mujoco/bin/jupyter server list</code> 查找地址。令牌仅供自己使用。</p>
+<p>在同一浏览器选择「本机运行」，确认内核为 <strong>MoveIt · mujoco (ROS 2 Humble)</strong>，按 <kbd>Shift</kbd> + <kbd>Enter</kbd> 逐格运行。网页预览无需安装，GitHub Pages 不运行 ROS。其他电脑请先完成<a href="https://github.com/QianYuan1437/moveit-jazzy-guide#notebook">环境配置</a>，单个 .ipynb 还需要配套文件。</p>
+</details>
+</section>
 <section id="visual-lab" class="guide-lab">
 <div><p class="eyebrow">PANDA / xMATE SR3-C</p><h2>在浏览器里操作两套机械臂</h2>
 <p>用 IK-Show 的原始模型对照练习。拖动关节或末端，放置盒子，比较两条规划路径，再按时间回放轨迹。</p></div>
@@ -49,7 +74,7 @@
 <div class="route-progress"><p id="progress" aria-live="polite"></p><progress id="progress-bar" max="7" value="0" aria-label="课程进度"></progress></div>
 <div class="route-group" aria-label="基础">
 <span class="route-heading">基础</span>
-<a href="#setup">Jazzy 环境</a><a href="#rviz">RViz 运动规划</a><a href="#scene">规划场景与碰撞</a>
+<a href="#setup">环境准备</a><a href="#rviz">RViz 运动规划</a><a href="#scene">规划场景与碰撞</a>
 </div>
 <div class="route-group" aria-label="实践">
 <span class="route-heading">实践</span>
@@ -62,31 +87,41 @@
 </nav></details></aside>
 <div class="lessons">
 <section id="setup">
-<p class="eyebrow">01 / 环境</p><h2>准备 ROS 2 Jazzy</h2>
-<p class="lesson-goal"><strong>验收目标</strong> 能打开 Jazzy 的 RViz，知道终端正在使用哪套 ROS 环境，并能找到 Panda 模型、MoveIt 规划节点和控制器软件包。</p>
+<p class="eyebrow">01 / 环境</p><h2>准备 ROS 2 <span data-distro>Jazzy</span></h2>
+<p class="lesson-goal"><strong>验收目标</strong> 能打开 RViz，知道终端正在使用哪套 ROS 环境，并能找到 Panda 模型、MoveIt 规划节点和控制器软件包。</p>
 
 <h3 id="setup-terminal">1.1 用干净的 Bash 终端检查版本</h3>
 <p>Ubuntu 上的 ROS 二进制包默认位于 <code>/opt/ros/</code>。<code>setup.bash</code> 会为当前终端配置包搜索路径、共享库和 Python 模块搜索路径。每次新开终端都要加载一次。以前构建过其他 ROS 工作区时，先用 <code>AMENT_PREFIX_PATH</code> 检查是否被 shell 启动文件自动加载。</p>
+<p>使用 WSL 时，先在 PowerShell 运行 <code>wsl -l -v</code>，再用 <code>wsl -d Ubuntu-24.04</code> 进入对应发行版（名称以列表为准）。以下 Bash 命令都在 Ubuntu 内运行。</p>
 <pre data-language="Bash"><code>lsb_release -ds
 ls /opt/ros
-source /opt/ros/jazzy/setup.bash
-printf '%s\n' "$ROS_DISTRO" "$AMENT_PREFIX_PATH"
+printenv ROS_DISTRO</code></pre>
+<p>如果变量为空，先看安装目录。如果已加载 ROS，请确认版本和<a href="#home">首页选择</a>一致。同一终端只加载一个发行版。</p>
+<pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
+printf '%s\n' "$AMENT_PREFIX_PATH"
 ros2 pkg prefix rviz2</code></pre>
-<p>预期第一行显示 Ubuntu 24.04，发行版为 <code>jazzy</code>，RViz 安装前缀为 <code>/opt/ros/jazzy</code>。若 <code>ROS_DISTRO</code> 有其他值，检查 <code>~/.bashrc</code> 中的 <code>source</code> 行，再开干净终端。若同时启用了 Conda，先退出其环境，以免它的 Python 带入另一套依赖。</p>
+
+<p>预期系统为 Ubuntu <span data-ubuntu>24.04</span>，发行版为 <code>jazzy</code>，RViz 安装前缀为 <code>/opt/ros/jazzy</code>。若 <code>ROS_DISTRO</code> 有其他值，检查 <code>~/.bashrc</code> 中的 <code>source</code> 行，再开干净终端。若同时启用了 Conda，先退出其环境，以免它的 Python 带入另一套依赖。</p>
 
 <h3 id="setup-packages">1.2 装齐 Panda 演示所需软件</h3>
-<p>本机首课用 apt 安装的 Jazzy 发行包。系统包提供可立即运行的节点，<code>~/Code/moveit2</code> 里的 Git 仓库则用于查源码。两者可同时存在。<code>apt</code> 安装命令可以重复运行，已安装的软件包会显示当前版本。</p>
+<p>先检查现有安装。能列出规划服务，说明 <code>move_group</code> 可以发现相关插件。Panda 模型、夹爪控制器和 <code>ros2 control</code> 工具需要单独检查。</p>
+<pre data-language="Bash"><code>ros2 run moveit_ros_move_group list_move_group_capabilities
+for pkg in moveit_resources_panda_moveit_config gripper_controllers ros2controlcli; do
+  ros2 pkg prefix "$pkg"
+done</code></pre>
+<p>都能找到时可跳到 <a href="#setup-verify">1.3 验证启动文件</a>。本课直接用 Panda 配置包启动，无需另外编译 <code>moveit2_tutorials</code>。</p>
+<details id="apt-install"><summary>缺少软件包时，展开 apt 安装命令</summary>
 <pre data-language="Bash"><code>sudo apt update
-sudo apt install ros-jazzy-moveit \
+sudo apt install ros-jazzy-moveit ros-jazzy-rviz2 ros-jazzy-gripper-controllers \
   ros-jazzy-moveit-resources-panda-moveit-config \
   ros-jazzy-joint-trajectory-controller ros-jazzy-joint-state-broadcaster \
-  ros-jazzy-ros2controlcli ros-jazzy-rviz-visual-tools
+  ros-jazzy-ros2controlcli ros-jazzy-controller-manager
 
 source /opt/ros/jazzy/setup.bash
 for package in rviz2 moveit_ros_move_group moveit_resources_panda_moveit_config \
-  joint_trajectory_controller joint_state_broadcaster; do
+  joint_trajectory_controller joint_state_broadcaster gripper_controllers ros2controlcli; do
   ros2 pkg prefix "$package"
-done</code></pre>
+done</code></pre></details>
 <ul>
 <li><code>ros-jazzy-moveit</code> 提供 <code>move_group</code>、规划插件和 Setup Assistant。</li>
 <li><code>moveit_resources_panda_moveit_config</code> 提供 Panda 模型配置、规划组和启动文件。</li>
@@ -97,7 +132,8 @@ done</code></pre>
 <pre data-language="Bash"><code>panda_share="$(ros2 pkg prefix --share moveit_resources_panda_moveit_config)"
 ls "$panda_share/launch" "$panda_share/config"
 ros2 launch moveit_resources_panda_moveit_config demo.launch.py --show-args
-dpkg-query -W ros-jazzy-moveit ros-jazzy-moveit-resources-panda-moveit-config</code></pre>
+ros2 pkg xml moveit_core | grep -m1 '&lt;version&gt;'
+ros2 pkg xml moveit_resources_panda_moveit_config | grep -m1 '&lt;version&gt;'</code></pre>
 <p>在启动参数中寻找 <code>ros2_control_hardware_type</code>，本课显式传入 <code>mock_components</code>。记下软件包版本。后续遇到与截图不同的按钮时，可以据此判断版本差异。</p>
 <div class="checkpoints"><strong>自查</strong><ol><li>能解释为什么打开一个新终端后 <code>ros2</code> 可能找不到 MoveIt 包。</li><li>知道如何确认自己用的是 apt 安装的包，还是后来编译的工作区版本。</li><li>能在 Panda 的 <code>config/</code> 中找到 SRDF、运动学配置和控制器配置。</li></ol></div>
 <label><input type="checkbox" data-lesson="setup"> 已确认 MoveIt 和 Panda 配置包可见</label>
@@ -108,12 +144,14 @@ dpkg-query -W ros-jazzy-moveit ros-jazzy-moveit-resources-panda-moveit-config</c
 <p class="lesson-goal"><strong>验收目标</strong> 完成一次规划和模拟执行，并通过 ROS 话题、TF 和控制器状态说明机器人为什么动了。</p>
 
 <h3 id="rviz-bringup">2.1 启动 Panda 并认识各节点</h3>
-<p>下文把启动演示的窗口叫作终端 A，把运行检查命令的窗口叫作终端 B。两者都加载 Jazzy。示例使用同一个本地 ROS Domain，便于在一台电脑上隔离实验。后续终端都用相同的两条 <code>export</code> 命令。</p>
+<p class="lab-crosslink" id="local-lab" hidden>本机 WSL 练习使用独立目录 <code>~/Code/ws_panda_lab_humble</code>。Panda 资源和 C++ 示例已备好，每个终端先加载 <code>panda.bash</code>。<a href="?ros=humble#rviz-bringup">查看标准安装命令</a></p>
+<p>下文把启动演示的窗口叫作终端 A，把运行检查命令的窗口叫作终端 B。两者都加载 ROS 2 <span data-distro>Jazzy</span>。示例使用同一个本地 ROS Domain，便于在一台电脑上隔离实验。后续终端都用相同的两条 <code>export</code> 命令。</p>
 <pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=42
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 ros2 launch moveit_resources_panda_moveit_config demo.launch.py \
   ros2_control_hardware_type:=mock_components</code></pre>
+<p>看到 <code>You can start planning now!</code> 后保留终端 A。若 RViz 还在加载，可先到<a href="#rviz-inspect">终端 B 检查控制器</a>。结束练习时回到 A 按 <kbd>Ctrl</kbd> + <kbd>C</kbd>。</p>
 <table><thead><tr><th>组件</th><th>在这次演示中做什么</th><th>怎样观察</th></tr></thead><tbody>
 <tr><td>RViz / MotionPlanning</td><td>编辑目标、发起规划、预览轨迹和执行。</td><td>Planning 面板和机器人显示。</td></tr>
 <tr><td><code>move_group</code></td><td>接收规划目标，结合模型、当前状态和场景调用规划器。</td><td><code>/move_action</code>、<code>/execute_trajectory</code>。</td></tr>
@@ -168,7 +206,7 @@ ros2 run tf2_ros tf2_echo panda_link0 panda_link8</code></pre>
 <figure class="lesson-figure"><img src="./assets/moveit/scene-box.png" loading="lazy" alt="官方 MoveIt 教程中 Panda 机械臂与规划场景盒状障碍物"><figcaption>世界碰撞物体会参与规划。截图来自 MoveIt 官方 Move Group Interface 示例。</figcaption></figure>
 
 <h3 id="scene-service">3.3 用服务验证一次可重复的碰撞</h3>
-<p>本页附带 <a href="./examples/scene_probe.py" download>scene_probe.py</a>。先清掉上一小节手动添加的物体，然后保持 Panda 静止。脚本读一次完整关节状态，通过 <code>/compute_fk</code> 求出 <code>panda_hand</code> 的位姿，再把一个 18 cm 盒子放在这个位置。前后三次调用 <code>/check_state_validity</code> 的输入关节角相同，差异来自场景。</p>
+<p>本页附带 <a href="./examples/scene_probe.py" download>scene_probe.py</a>。以下命令假设手册放在 <code>~/Code/moveit-jazzy-guide</code>。若尚未下载，可运行 <code>git clone https://github.com/QianYuan1437/moveit-jazzy-guide.git ~/Code/moveit-jazzy-guide</code>。先清掉上一小节手动添加的物体，然后保持 Panda 静止。脚本读一次完整关节状态，通过 <code>/compute_fk</code> 求出 <code>panda_hand</code> 的位姿，再把一个 18 cm 盒子放在这个位置。前后三次调用 <code>/check_state_validity</code> 的输入关节角相同，差异来自场景。</p>
 <pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=42
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
@@ -188,11 +226,12 @@ ros2 interface show moveit_msgs/srv/GetStateValidity</code></pre>
 <h3 id="api-build">4.1 建立并编译示例工作区</h3>
 <p>示例参考官方 Move Group Interface 的节点、执行器和接口用法，缩减为只改变 <code>panda_joint1</code> 的练习。本站提供完整源码、launch 文件、CMake 配置与包依赖。GitHub Pages 的每个文件都可以直接下载。</p>
 <ul class="file-list"><li><a href="./examples/jazzy_panda_lab/src/plan_panda.cpp" download>plan_panda.cpp</a> · 读取状态、生成目标、规划与执行</li><li><a href="./examples/jazzy_panda_lab/launch/plan.launch.py" download>plan.launch.py</a> · 注入 Panda 模型和参数</li><li><a href="./examples/jazzy_panda_lab/CMakeLists.txt" download>CMakeLists.txt</a> · 构建和安装节点</li><li><a href="./examples/jazzy_panda_lab/package.xml" download>package.xml</a> · 声明构建与运行依赖</li></ul>
-<p>本机已有网页仓库，可直接把示例复制到学习工作区。其他电脑可先用 <code>git clone https://github.com/QianYuan1437/moveit-jazzy-guide.git ~/Code/moveit-jazzy-guide</code> 获取完整示例。首次使用 colcon 的机器先安装 <code>build-essential</code> 和 <code>python3-colcon-common-extensions</code>。</p>
+<p>从学习手册仓库复制示例。两版共用包名 <code>jazzy_panda_lab</code>，各自使用独立的构建目录。首次使用 colcon 时先安装 <code>build-essential</code> 和 <code>python3-colcon-common-extensions</code>。</p>
 <pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 mkdir -p ~/Code/ws_panda_lab/src
-cp -a ~/Code/moveit-jazzy-guide/docs/examples/jazzy_panda_lab \
-  ~/Code/ws_panda_lab/src/
+if [ ! -d ~/Code/ws_panda_lab/src/jazzy_panda_lab ]; then
+  cp -a ~/Code/moveit-jazzy-guide/docs/examples/jazzy_panda_lab ~/Code/ws_panda_lab/src/
+fi
 cd ~/Code/ws_panda_lab
 colcon build --symlink-install --packages-select jazzy_panda_lab \
   --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3
@@ -201,7 +240,7 @@ ros2 pkg prefix jazzy_panda_lab</code></pre>
 <p>构建摘要应显示一个包完成，最后一条命令应指向 <code>~/Code/ws_panda_lab/install/jazzy_panda_lab</code>。如果找不到 <code>moveit_ros_planning_interface</code>，先回第一课检查环境和安装前缀。如果构建报 <code>No module named catkin_pkg</code>，查看 CMake 输出中的 Python 路径，确保使用命令指定的 Ubuntu 系统 Python。修改示例时编辑工作区中的源码，随后用同一条 colcon 命令重编。</p>
 
 <h3 id="api-run">4.2 运行三个有区分度的实验</h3>
-<p class="lab-crosslink">可以先在<a href="./lab/#trajectory">轨迹回放</a>加载本机 Panda Jazzy 录制，拖动时间线核对时间戳、J1 变化与三维路径。</p>
+<p class="lab-crosslink">可以先在<a href="./lab/#trajectory">轨迹回放</a>加载预录的 Panda 轨迹，拖动时间线核对时间戳、J1 变化与三维路径。</p>
 <p>终端 A 保持 Panda 模拟运行。终端 B 加载系统环境与示例工作区，并使用与 A 相同的域和发现范围。</p>
 <pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 source ~/Code/ws_panda_lab/install/setup.bash
@@ -229,6 +268,7 @@ ros2 launch jazzy_panda_lab plan.launch.py delta:=5.0</code></pre>
 const auto result = arm.plan(plan);
 if (result == moveit::core::MoveItErrorCode::SUCCESS &amp;&amp; execute)
   arm.execute(plan);</code></pre>
+<p>下面的源码搜索需要先完成<a href="#source-map">第 6.1 节的源码准备</a>。</p>
 <pre data-language="Bash"><code>cd ~/Code/moveit2
 rg -n 'MoveGroupInterface::(plan|execute)' moveit_ros/planning_interface
 rg -n 'isStateColliding' moveit_core/planning_scene
@@ -299,10 +339,14 @@ ros2 launch panda_practice_moveit_config demo.launch.py</code></pre>
 </section>
 
 <section id="source">
-<p class="eyebrow">06 / 源码与工作区</p><h2>从阅读代码到构建 Jazzy 覆盖层</h2>
+<p class="eyebrow">06 / 源码与工作区</p><h2>从阅读代码到构建 <span data-distro>Jazzy</span> 覆盖层</h2>
 <p class="lesson-goal"><strong>验收目标</strong> 能从一次规划请求找到核心实现，了解什么时候需要构建源码，并能切换回系统安装。</p>
 <h3 id="source-map">6.1 先按职责读代码</h3>
-<p><code>~/Code/moveit2</code> 是对应 Jazzy 的核心源码，<code>~/Code/moveit2_tutorials</code> 包含官方的 RST 说明、launch 和示例。教程仓库使用 <code>main</code>，编译示例前对照本机 Jazzy API 和依赖。</p>
+<p>首次阅读时先获取核心源码和教程。已克隆的目录可跳过，核对分支后再阅读。搜索命令需要安装 <code>ripgrep</code>。</p>
+<pre data-language="Bash"><code>mkdir -p ~/Code
+cd ~/Code
+git clone --branch jazzy --single-branch https://github.com/moveit/moveit2.git
+git clone --branch main --single-branch https://github.com/moveit/moveit2_tutorials.git</code></pre>
 <table><thead><tr><th>目录</th><th>带着什么问题读</th></tr></thead><tbody>
 <tr><td><code>moveit_ros/planning_interface</code></td><td>客户端怎样把目标关节或末端位姿放进请求？</td></tr>
 <tr><td><code>moveit_ros/move_group</code></td><td>哪个 capability 接收请求？它何时调用规划或执行？</td></tr>
@@ -320,7 +364,7 @@ cd ~/Code/moveit2_tutorials
 ls doc/examples/move_group_interface/{src,launch}</code></pre>
 <p>读代码时先画出「客户端设置目标 → action 请求 → 规划场景 → planner → 轨迹执行」五步，在每一步标记输入输出。把过程中遇到的 pick-and-place、伺服和路径约束术语记下来，之后再用同一方法追踪各自的入口。</p>
 
-<h3 id="source-build">6.2 在独立工作区构建 Jazzy</h3>
+<h3 id="source-build">6.2 在独立工作区构建 <span data-distro>Jazzy</span></h3>
 <p>只运行前五课可以继续使用 apt 版。需要改动 MoveIt C++、调试插件或验证回补补丁时，再建源码覆盖层。在新终端仅加载 <code>/opt/ros/jazzy</code>，检查磁盘和内存后运行。</p>
 <pre data-language="Bash"><code>sudo apt install build-essential git python3-colcon-common-extensions \
   python3-rosdep python3-vcstool
@@ -345,14 +389,14 @@ colcon list
 CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --parallel-workers 1 \
   --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3 \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF</code></pre>
-<p>第一次构建较耗时。本机可先用一个 colcon worker 降低峰值内存。<code>BUILD_TESTING=OFF</code> 适合仅运行演示，开发并修改核心代码时应开启测试，按改动包构建和验证。若 colcon 报覆盖系统同名包，先确认待覆盖的是预期的 Jazzy 源码以及依赖版本，再按它给出的包列表决定是否显式允许覆盖。若编译器被系统杀掉，查看内存和交换空间，必要时将 CMake 并行数降为 1。</p>
+<p>第一次构建较耗时。本机可先用一个 colcon worker 降低峰值内存。<code>BUILD_TESTING=OFF</code> 适合仅运行演示，开发并修改核心代码时应开启测试，按改动包构建和验证。若 colcon 报覆盖系统同名包，先确认待覆盖的是预期版本的源码以及依赖版本，再按它给出的包列表决定是否显式允许覆盖。若编译器被系统杀掉，查看内存和交换空间，必要时将 CMake 并行数降为 1。</p>
 
 <h3 id="source-overlay">6.3 验证覆盖层并切回 apt</h3>
 <pre data-language="Bash"><code>source /opt/ros/jazzy/setup.bash
 source ~/Code/ws_moveit_jazzy/install/setup.bash
 ros2 pkg prefix moveit_core
 ros2 pkg prefix moveit_ros_move_group</code></pre>
-<p>两个前缀应落在 <code>~/Code/ws_moveit_jazzy/install</code> 下。要重用 apt 版，打开新终端并只加载 Jazzy 系统环境，再检查前缀回到 <code>/opt/ros/jazzy</code>。排错时记下<strong>当前终端</strong>的 <code>ROS_DISTRO</code>、MoveIt 包前缀和源码 commit，方便复现。</p>
+<p>两个前缀应落在 <code>~/Code/ws_moveit_jazzy/install</code> 下。要重用 apt 版，打开新终端并只加载系统 ROS 环境，再检查前缀回到 <code>/opt/ros/jazzy</code>。排错时记下<strong>当前终端</strong>的 <code>ROS_DISTRO</code>、MoveIt 包前缀和源码 commit，方便复现。</p>
 <div class="checkpoints"><strong>验收</strong><p>能定位接口、服务端、场景和规划器中的任意一条调用路径。选择构建源码时，记录覆盖层前缀并用它重新完成第二课的 Panda 规划。</p></div>
 <label><input type="checkbox" data-lesson="source"> 已读通源码入口，并检查工作区覆盖层</label>
 </section>
@@ -398,6 +442,7 @@ ros2 topic echo /joint_states --once &gt; ~/Code/panda-run/end.yaml</code></pre>
 
 <section id="troubleshoot">
 <h2>按症状排查</h2>
+<details><summary>装了 MoveIt，仍提示找不到 moveit2_tutorials 或 Panda</summary><p>官方教程包与 Panda 配置包分开发行。先按<a href="#setup-packages">第一课</a>查找 <code>moveit_resources_panda_moveit_config</code>，再复制<a href="#rviz-bringup">第二课启动命令</a>。ROKAE 等机器人的配置包无法提供 Panda 模型。</p></details>
 <details><summary>终端报告找不到包，或节点彼此不可见</summary><p>找不到包先跑 <code>printenv ROS_DISTRO</code> 与 <code>ros2 pkg prefix</code>。包能找到但终端 B 看不到终端 A 的节点时，对照 <code>ROS_DOMAIN_ID</code> 与 <code>ROS_AUTOMATIC_DISCOVERY_RANGE</code>，确认两边都已启动并使用相同设置。必要时在当前环境执行 <code>ros2 daemon stop</code> 后重试查询。</p></details>
 <details><summary>Panda 模型存在，末端没有可拖动标记</summary><p>启用 MotionPlanning 显示和 Interact，确认选中 <code>panda_arm</code>。检查 Fixed Frame 和 TF，再看 <code>move_group</code> 与 RViz 日志有无模型或求解器加载错误。</p></details>
 <details><summary>目标拖得动，Plan 却失败</summary><p>先回到一个已知成功的近距离目标。按起点、目标、路径三个位置检查碰撞。将位姿目标改成关节目标来排除逆运动学，再核对末端参考坐标系、关节限制和障碍物坐标。</p></details>
@@ -407,10 +452,11 @@ ros2 topic echo /joint_states --once &gt; ~/Code/panda-run/end.yaml</code></pre>
 
 <section id="references">
 <h2>来源与延伸阅读</h2>
-<p>本课程采用 ROS 2 教程的分步任务形式，参考 MoveIt 2 官方的 RViz 快速入门、Move Group Interface 和 Setup Assistant。插图来自下列上游版本，站内提供其 BSD 3-Clause 许可。中文实验步骤与 Jazzy 示例可独立使用。</p>
-<ul><li>课程组织与 ROS 命令参考 <a href="https://docs.ros.org/en/jazzy/Tutorials.html">ROS 2 Jazzy Tutorials</a></li>
+<p>本课程采用 ROS 2 教程的分步任务形式，参考 MoveIt 2 官方的 RViz 快速入门、Move Group Interface 和 Setup Assistant。插图来自下列上游版本，站内提供其 BSD 3-Clause 许可。</p>
+<ul><li>课程组织与 ROS 命令参考 <a href="https://docs.ros.org/en/jazzy/Tutorials.html">ROS 2 <span data-distro>Jazzy</span> Tutorials</a></li>
+<li><a href="https://moveit.picknik.ai/humble/doc/tutorials/quickstart_in_rviz/quickstart_in_rviz_tutorial.html">MoveIt Humble · RViz 快速入门</a>（官方教程使用自己的启动包）</li>
 <li>截图、术语和 API 示例来源 <a href="https://github.com/moveit/moveit2_tutorials/tree/658ef19da8b4a2bc7fc6c757f8e897514625d19c">MoveIt 2 Tutorials · 上游版本</a> · <a href="./assets/moveit/LICENSE.txt">BSD 3-Clause 许可</a></li>
-<li>核心实现 <a href="https://github.com/moveit/moveit2/tree/jazzy">MoveIt 2 · Jazzy 分支</a></li>
+<li>核心实现 <a href="https://github.com/moveit/moveit2/tree/jazzy">MoveIt 2 · <span data-distro>Jazzy</span> 分支</a></li>
 <li>配置界面与选项 <a href="https://moveit.picknik.ai/main/doc/examples/setup_assistant/setup_assistant_tutorial.html">MoveIt Setup Assistant</a></li>
 <li>编译环境与发行包 <a href="https://moveit.ai/install-moveit2/source/">MoveIt 源码安装</a> · <a href="https://moveit.ai/install-moveit2/binary/">二进制安装</a></li></ul>
 </section>

@@ -4,7 +4,11 @@
 #include <thread>
 #include <vector>
 
+#if __has_include(<moveit/move_group_interface/move_group_interface.hpp>)
 #include <moveit/move_group_interface/move_group_interface.hpp>
+#else
+#include <moveit/move_group_interface/move_group_interface.h>
+#endif
 #include <rclcpp/rclcpp.hpp>
 
 namespace
@@ -40,7 +44,11 @@ void run_example(const rclcpp::Node::SharedPtr& node)
   if (result != moveit::core::MoveItErrorCode::SUCCESS)
     throw std::runtime_error("Planning failed, code " + std::to_string(result.val));
 
+#if __has_include(<moveit/move_group_interface/move_group_interface.hpp>)
   const auto& points = plan.trajectory.joint_trajectory.points;
+#else
+  const auto& points = plan.trajectory_.joint_trajectory.points;  // Humble
+#endif
   if (points.empty())
     throw std::runtime_error("Planner returned an empty trajectory.");
 

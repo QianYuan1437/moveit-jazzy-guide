@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>验证一次可重复的碰撞 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> Notebook 目录</a>
+<button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button>
+</header>
+<main class="reader">
+<nav class="chapter-nav"><a href="../?ros=humble#scene">← 回到第 3 章</a><span>Humble · Python 3.10</span></nav>
+<div class="hero-actions">
+<a class="primary" href="http://127.0.0.1:8888/notebooks/03-collision.ipynb" target="_blank" rel="noreferrer">在本机 Jupyter 运行 ↗</a>
+<a href="./03-collision.ipynb" download>下载 .ipynb</a></div>
+<p class="notice">这是只读预览。运行与保存需要先<a href="../?ros=humble#notebook-help">启动本机 Jupyter</a>。预览不显示个人输出。</p>
+<h1>03 · 验证一次可重复的碰撞</h1>
+<p>固定同一组关节角，先计算手爪坐标，再改变规划场景，记录状态有效性和接触链节。</p>
+<p>使用 <strong>MoveIt · mujoco</strong> 内核，按 Shift + Enter 依次运行。每个 simulation() 代码块会新建独立的 Panda 模拟，结束后自动关闭。</p>
+<h2>3.1 使用正运动学定位手爪</h2>
+<p>以 panda_link0 为参考，返回值包含坐标系、位置和四元数。盒子沿用同一份位姿，避免把世界坐标和末端坐标混在一起。</p>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.srv</span><span class="w"> </span><span class="kn">import</span> <span class="n">GetPositionFK</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">hand_pose</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">state</span><span class="p">):</span>
+    <span class="n">req</span> <span class="o">=</span> <span class="n">GetPositionFK</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">robot_state</span><span class="o">=</span><span class="n">state</span><span class="p">,</span> <span class="n">fk_link_names</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;panda_hand&quot;</span><span class="p">])</span>
+    <span class="n">req</span><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">frame_id</span> <span class="o">=</span> <span class="s2">&quot;panda_link0&quot;</span>
+    <span class="n">reply</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetPositionFK</span><span class="p">,</span> <span class="s2">&quot;/compute_fk&quot;</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">reply</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span> <span class="o">==</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">reply</span><span class="o">.</span><span class="n">pose_stamped</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</code></pre></div>
+<h2>3.2 向场景提交增量</h2>
+<p>添加和删除时都使用同一个物体 ID。场景和机器人状态的 is_diff 标志让本次请求只更新指定内容。</p>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_lab</span><span class="w"> </span><span class="kn">import</span> <span class="n">simulation</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.msg</span><span class="w"> </span><span class="kn">import</span> <span class="n">CollisionObject</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.srv</span><span class="w"> </span><span class="kn">import</span> <span class="n">ApplyPlanningScene</span><span class="p">,</span> <span class="n">GetStateValidity</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">shape_msgs.msg</span><span class="w"> </span><span class="kn">import</span> <span class="n">SolidPrimitive</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">box</span><span class="p">,</span> <span class="n">operation</span><span class="p">):</span>
+    <span class="n">box</span><span class="o">.</span><span class="n">operation</span> <span class="o">=</span> <span class="n">operation</span>
+    <span class="n">req</span> <span class="o">=</span> <span class="n">ApplyPlanningScene</span><span class="o">.</span><span class="n">Request</span><span class="p">()</span>
+    <span class="n">req</span><span class="o">.</span><span class="n">scene</span><span class="o">.</span><span class="n">is_diff</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">req</span><span class="o">.</span><span class="n">scene</span><span class="o">.</span><span class="n">robot_state</span><span class="o">.</span><span class="n">is_diff</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">req</span><span class="o">.</span><span class="n">scene</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">collision_objects</span> <span class="o">=</span> <span class="p">[</span><span class="n">box</span><span class="p">]</span>
+    <span class="k">assert</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">ApplyPlanningScene</span><span class="p">,</span> <span class="s2">&quot;/apply_planning_scene&quot;</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span><span class="o">.</span><span class="n">success</span>
+</code></pre></div>
+<h2>3.3 先预测，再运行</h2>
+<p>默认边长 18 cm。先保存状态，再依次测量空场景、加入盒子、删除盒子。即使中间检查失败，也要尝试清理。</p>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="n">side</span> <span class="o">=</span> <span class="mf">0.18</span>
+<span class="k">with</span> <span class="n">simulation</span><span class="p">()</span> <span class="k">as</span> <span class="n">robot</span><span class="p">:</span>
+    <span class="n">state</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span>
+    <span class="n">pose</span> <span class="o">=</span> <span class="n">hand_pose</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">state</span><span class="p">)</span>
+    <span class="n">box</span> <span class="o">=</span> <span class="n">CollisionObject</span><span class="p">(</span><span class="n">header</span><span class="o">=</span><span class="n">pose</span><span class="o">.</span><span class="n">header</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;notebook_box&quot;</span><span class="p">)</span>
+    <span class="n">box</span><span class="o">.</span><span class="n">primitives</span> <span class="o">=</span> <span class="p">[</span><span class="n">SolidPrimitive</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="n">SolidPrimitive</span><span class="o">.</span><span class="n">BOX</span><span class="p">,</span> <span class="n">dimensions</span><span class="o">=</span><span class="p">[</span><span class="n">side</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">)]</span>
+    <span class="n">box</span><span class="o">.</span><span class="n">primitive_poses</span> <span class="o">=</span> <span class="p">[</span><span class="n">pose</span><span class="o">.</span><span class="n">pose</span><span class="p">]</span>
+    <span class="n">req</span> <span class="o">=</span> <span class="n">GetStateValidity</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">robot_state</span><span class="o">=</span><span class="n">state</span><span class="p">,</span> <span class="n">group_name</span><span class="o">=</span><span class="s2">&quot;panda_arm&quot;</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">():</span>
+        <span class="k">return</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetStateValidity</span><span class="p">,</span> <span class="s2">&quot;/check_state_validity&quot;</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span>
+    <span class="n">before</span> <span class="o">=</span> <span class="n">check</span><span class="p">()</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">update</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">box</span><span class="p">,</span> <span class="n">CollisionObject</span><span class="o">.</span><span class="n">ADD</span><span class="p">)</span>
+        <span class="n">blocked</span> <span class="o">=</span> <span class="n">check</span><span class="p">()</span>
+        <span class="nb">print</span><span class="p">(</span><span class="nb">sorted</span><span class="p">({(</span><span class="n">c</span><span class="o">.</span><span class="n">contact_body_1</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">contact_body_2</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">blocked</span><span class="o">.</span><span class="n">contacts</span><span class="p">})[:</span><span class="mi">4</span><span class="p">])</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">update</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">box</span><span class="p">,</span> <span class="n">CollisionObject</span><span class="o">.</span><span class="n">REMOVE</span><span class="p">)</span>
+    <span class="n">restored</span> <span class="o">=</span> <span class="n">check</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;状态有效性&quot;</span><span class="p">,</span> <span class="n">before</span><span class="o">.</span><span class="n">valid</span><span class="p">,</span> <span class="s2">&quot;→&quot;</span><span class="p">,</span> <span class="n">blocked</span><span class="o">.</span><span class="n">valid</span><span class="p">,</span> <span class="s2">&quot;→&quot;</span><span class="p">,</span> <span class="n">restored</span><span class="o">.</span><span class="n">valid</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">before</span><span class="o">.</span><span class="n">valid</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">blocked</span><span class="o">.</span><span class="n">valid</span> <span class="ow">and</span> <span class="n">restored</span><span class="o">.</span><span class="n">valid</span>
+</code></pre></div>
+<h2>自测</h2>
+<p>将盒子沿基座 z 轴上移 0.5 m，再比较接触列表。先修改最后一行的预测。起点恢复有效只能说明此状态通过了检查，整条路径仍需逐段验证。</p>
+<nav class="chapter-nav">
+<a href="./02-planning.html">← 上一章</a>
+<a href="../?ros=humble#notebooks">全部练习</a>
+<a href="./04-cpp.html">下一章 →</a>
+</nav></main></body></html>

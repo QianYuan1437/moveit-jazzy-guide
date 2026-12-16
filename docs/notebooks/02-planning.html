@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>从关节状态到第一条轨迹 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> Notebook 目录</a>
+<button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button>
+</header>
+<main class="reader">
+<nav class="chapter-nav"><a href="../?ros=humble#rviz">← 回到第 2 章</a><span>Humble · Python 3.10</span></nav>
+<div class="hero-actions">
+<a class="primary" href="http://127.0.0.1:8888/notebooks/02-planning.ipynb" target="_blank" rel="noreferrer">在本机 Jupyter 运行 ↗</a>
+<a href="./02-planning.ipynb" download>下载 .ipynb</a></div>
+<p class="notice">这是只读预览。运行与保存需要先<a href="../?ros=humble#notebook-help">启动本机 Jupyter</a>。预览不显示个人输出。</p>
+<h1>02 · 从关节状态到第一条轨迹</h1>
+<p>用 Python 重做 RViz 的 Plan，检查规划轨迹与当前关节状态的差别。</p>
+<p>使用 <strong>MoveIt · mujoco</strong> 内核，按 Shift + Enter 依次运行。每个 simulation() 代码块会新建独立的 Panda 模拟，结束后自动关闭。</p>
+<h2>2.1 写出规划请求</h2>
+<p>将七个关节目标放在同一个约束集合内，要求同时满足。只改变第一关节，其他关节维持起点附近。速度与加速度缩放均设为 0.2。</p>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.msg</span><span class="w"> </span><span class="kn">import</span> <span class="n">Constraints</span><span class="p">,</span> <span class="n">JointConstraint</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.srv</span><span class="w"> </span><span class="kn">import</span> <span class="n">GetMotionPlan</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">moveit_lab</span><span class="w"> </span><span class="kn">import</span> <span class="n">JOINTS</span><span class="p">,</span> <span class="n">simulation</span><span class="p">,</span> <span class="n">positions</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plan</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">delta</span><span class="p">):</span>
+    <span class="n">request</span> <span class="o">=</span> <span class="n">GetMotionPlan</span><span class="o">.</span><span class="n">Request</span><span class="p">()</span>
+    <span class="n">goal</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">motion_plan_request</span>
+    <span class="n">goal</span><span class="o">.</span><span class="n">group_name</span> <span class="o">=</span> <span class="s2">&quot;panda_arm&quot;</span>
+    <span class="n">goal</span><span class="o">.</span><span class="n">pipeline_id</span> <span class="o">=</span> <span class="s2">&quot;ompl&quot;</span>
+    <span class="n">goal</span><span class="o">.</span><span class="n">start_state</span> <span class="o">=</span> <span class="n">state</span>
+    <span class="n">goal</span><span class="o">.</span><span class="n">allowed_planning_time</span> <span class="o">=</span> <span class="mf">4.0</span>
+    <span class="n">goal</span><span class="o">.</span><span class="n">num_planning_attempts</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">goal</span><span class="o">.</span><span class="n">max_velocity_scaling_factor</span> <span class="o">=</span> <span class="mf">0.2</span>
+    <span class="n">goal</span><span class="o">.</span><span class="n">max_acceleration_scaling_factor</span> <span class="o">=</span> <span class="mf">0.2</span>
+    <span class="n">target</span> <span class="o">=</span> <span class="n">positions</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
+    <span class="n">target</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+=</span> <span class="n">delta</span>
+    <span class="n">constraints</span> <span class="o">=</span> <span class="n">Constraints</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">angle</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">JOINTS</span><span class="p">,</span> <span class="n">target</span><span class="p">):</span>
+        <span class="n">constraints</span><span class="o">.</span><span class="n">joint_constraints</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">JointConstraint</span><span class="p">(</span>
+            <span class="n">joint_name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">position</span><span class="o">=</span><span class="n">angle</span><span class="p">,</span> <span class="n">tolerance_above</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span>
+            <span class="n">tolerance_below</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">))</span>
+    <span class="n">goal</span><span class="o">.</span><span class="n">goal_constraints</span> <span class="o">=</span> <span class="p">[</span><span class="n">constraints</span><span class="p">]</span>
+    <span class="n">reply</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetMotionPlan</span><span class="p">,</span> <span class="s2">&quot;/plan_kinematic_path&quot;</span><span class="p">,</span> <span class="n">request</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">reply</span><span class="o">.</span><span class="n">motion_plan_response</span>
+    <span class="k">assert</span> <span class="n">result</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span> <span class="o">==</span> <span class="mi">1</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span>
+    <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">trajectory</span><span class="o">.</span><span class="n">joint_trajectory</span>
+</code></pre></div>
+<h2>2.2 连接模拟器并比较状态</h2>
+<p>启动过程需要几秒。模拟使用本机 ROS 域 167，网页手册的 RViz 在域 42，两个实验互不修改。</p>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">delta</span> <span class="o">=</span> <span class="mf">0.15</span>
+<span class="k">with</span> <span class="n">simulation</span><span class="p">()</span> <span class="k">as</span> <span class="n">robot</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">robot</span><span class="o">.</span><span class="n">controllers</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span>
+    <span class="n">before</span> <span class="o">=</span> <span class="n">positions</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">plan</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">delta</span><span class="p">)</span>
+    <span class="n">after</span> <span class="o">=</span> <span class="n">positions</span><span class="p">(</span><span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">())</span>
+
+<span class="n">j</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">joint_names</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">&quot;panda_joint1&quot;</span><span class="p">)</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">p</span><span class="o">.</span><span class="n">positions</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">path</span><span class="o">.</span><span class="n">points</span><span class="p">])</span>
+<span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">p</span><span class="o">.</span><span class="n">time_from_start</span><span class="o">.</span><span class="n">sec</span> <span class="o">+</span> <span class="n">p</span><span class="o">.</span><span class="n">time_from_start</span><span class="o">.</span><span class="n">nanosec</span> <span class="o">*</span> <span class="mf">1e-9</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">path</span><span class="o">.</span><span class="n">points</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;轨迹点数&quot;</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="s2">&quot;· 规划终点&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">q</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;· 当前角度&quot;</span><span class="p">,</span> <span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">q</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">before</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">delta</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.002</span>
+<span class="n">np</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_allclose</span><span class="p">(</span><span class="n">before</span><span class="p">,</span> <span class="n">after</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">)</span>
+</code></pre></div>
+<h2>2.3 读图</h2>
+<p>横轴来自轨迹本身的时间戳。实线表示计划位置，虚线表示规划后读到的状态。</p>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">q</span><span class="p">,</span> <span class="s2">&quot;o-&quot;</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;planned&quot;</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">&quot;#2167bc&quot;</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">ls</span><span class="o">=</span><span class="s2">&quot;--&quot;</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">&quot;#b4571f&quot;</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;current&quot;</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s2">&quot;Time (s)&quot;</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">&quot;Joint 1 (rad)&quot;</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">alpha</span><span class="o">=</span><span class="mf">.2</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</code></pre></div>
+<h2>自测</h2>
+<p>将 delta 改为 −0.20，重跑后两个单元。比较轨迹方向、时间和终点。若想在 RViz 对照，按网页第二章启动图形演示，使用相同的 panda_arm 组观察 Plan 和 Execute 的区别。</p>
+<nav class="chapter-nav">
+<a href="./01-environment.html">← 上一章</a>
+<a href="../?ros=humble#notebooks">全部练习</a>
+<a href="./03-collision.html">下一章 →</a>
+</nav></main></body></html>
