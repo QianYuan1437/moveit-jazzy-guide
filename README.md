@@ -10,7 +10,15 @@
 
 ## Notebook
 
-[七章网页预览](https://qianyuan1437.github.io/moveit-jazzy-guide/?ros=humble#notebooks)包含内核检查、轨迹规划、场景碰撞、C++ 接口、机器人配置、工作区构建和 MuJoCo 正运动学复核。GitHub Pages 提供只读网页与下载，本机 Jupyter 负责运行和保存。Notebook 目前针对 Ubuntu 22.04、ROS 2 Humble 和 Python 3.10。
+[18 节逐行练习](https://qianyuan1437.github.io/moveit-jazzy-guide/?ros=humble#notebooks)与七章阅读手册互相链接。每格只有一条命令，最多连续四格就有一段提示。用 Shift + Enter 运行，先读返回值，再尝试本节末尾的参数实验。GitHub Pages 提供只读网页与下载，本机 JupyterLab 负责运行和保存。Notebook 目前针对 Ubuntu 22.04、ROS 2 Humble 和 Python 3.10。
+
+| 阶段 | 实践目标 |
+| --- | --- |
+| 00–01 | 操作交互曲线，确认内核与包来源 |
+| 02–05 | 读 URDF、SRDF 和 ROS 图，验证正解、逆解及不可达目标 |
+| 06–08 | 逐字段构造规划请求，检查笛卡尔完成率与路径约束 |
+| 09–13 | 操作场景和附着物，对照 OMPL、CHOMP、Pilz，分步执行 Action 并比较时间戳 |
+| 14–17 | 构建 C++ 节点、差分雅可比、MuJoCo 位置核对和三段绕行实验 |
 
 **已经配置本机环境**时，使用 `bash ~/MoveIt/start.sh` 启动。服务正在运行时可用 `jupyter server list` 查看登录地址。先在浏览器登录，再从章节选择「本机运行」。请勿分享带令牌的链接。
 
@@ -18,7 +26,7 @@
 
 ```bash
 source /opt/ros/humble/setup.bash
-python -m pip install 'notebook>=7,<8' ipykernel numpy matplotlib mujoco PyYAML lark
+python -m pip install 'notebook>=7,<8' ipykernel numpy scipy matplotlib pandas mujoco PyYAML lark ipympl ipywidgets itables==2.9.2
 python -m ipykernel install --sys-prefix --name moveit-mujoco --display-name 'MoveIt · mujoco (ROS 2 Humble)'
 mkdir -p ~/MoveIt/src
 cp -n docs/notebooks/*.ipynb docs/notebooks/*.py ~/MoveIt/
@@ -37,9 +45,13 @@ export ROS_LOCALHOST_ONLY=1
 python -m notebook --no-browser --ip=127.0.0.1 --port=8888 --ServerApp.port_retries=0
 ```
 
-带有 `simulation()` 的单元会在本机域 167 临时启动 Panda 模拟，结束后关闭。请为本课程保留该域，一次只运行一个模拟单元。网页手册中单独打开的 RViz 使用域 42。第七章只比较正运动学，模拟执行由 ROS 2 的 mock 控制器完成。
+第 00 节中的 `%vars` 是个人环境的变量筛选工具。普通 IPython 内核可换成 `%whos`。第 14 节会编译当前目录的 C++ 示例，启动前确认已经加载本地 install 目录。
 
-修改课程时编辑 `docs/notebooks/*.ipynb`，清除运行输出，再在安装了 Pygments 的 Python 环境执行 `python scripts/render_notebooks.py` 重新生成静态网页。个人练习请保留在仓库外。
+**一次只打开一个模拟实验。** `lab.start()` 在本机域 167 启动 Panda，场景和关节状态跨单元格保留。结束、换章或中断时，在原内核运行 `lab.stop()`。网页手册的独立 RViz 使用域 42。第 16 节使用 MuJoCo 复核手爪位置，模拟执行由 ROS 2 的 mock 控制器完成。
+
+参阅 MoveIt Humble 的[运动规划接口](https://moveit.picknik.ai/humble/doc/examples/move_group_interface/move_group_interface_tutorial.html)、[场景增量和附着物](https://moveit.picknik.ai/humble/doc/examples/planning_scene_ros_api/planning_scene_ros_api_tutorial.html)与 [Pilz 规划器](https://moveit.picknik.ai/humble/doc/examples/pilz_industrial_motion_planner/pilz_industrial_motion_planner.html)。
+
+修改课程时编辑 `docs/notebooks/*.ipynb`，清除运行输出，再在安装了 Pygments 和 nbformat 的 Python 环境执行 `python scripts/render_notebooks.py`。脚本检查命令粒度、提示间隔与输出，再生成目录和静态网页。个人练习请保留在仓库外。
 
 ## 机械臂实验室
 

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>笛卡尔路径与部分成功 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#rviz">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">规划与约束 / 44 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　构造两个不同的路点</a><a href="#step-2">02　设置插值参数</a><a href="#step-3">03　从关节轨迹还原末端路径</a><a href="#step-4">04　故意给出一个不可达路点</a><a href="#step-5">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/07-cartesian.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./07-cartesian.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>07 · 笛卡尔路径与部分成功</h1>
+<p>让手爪沿折线运动，再给出超出工作空间的路点。学习同时检查返回码和路径完成比例。</p>
+<p><strong>规划与约束</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。本章独占模拟器，换章前请运行 lab.stop()。</p>
+<h2 id="step-1">01　构造两个不同的路点</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deepcopy</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.srv</span><span class="w"> </span><span class="kn">import</span> <span class="n">GetCartesianPath</span></code></pre></div>
+<p>从本章模拟器取得起始位姿，后面都沿用它的朝向。</p>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="n">robot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">start</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="n">p0</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">fk</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span><span class="o">.</span><span class="n">pose</span></code></pre></div>
+<p>克隆后再改变坐标，避免多个列表项指向同一份 Pose。</p>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="n">p1</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">p0</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">p1</span><span class="o">.</span><span class="n">position</span><span class="o">.</span><span class="n">z</span> <span class="o">+=</span> <span class="mf">0.035</span></code></pre></div>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="n">p2</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">p1</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">p2</span><span class="o">.</span><span class="n">position</span><span class="o">.</span><span class="n">y</span> <span class="o">+=</span> <span class="mf">0.04</span></code></pre></div>
+<h2 id="step-2">02　设置插值参数</h2>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">req</span> <span class="o">=</span> <span class="n">GetCartesianPath</span><span class="o">.</span><span class="n">Request</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">frame_id</span> <span class="o">=</span> <span class="s2">&quot;panda_link0&quot;</span></code></pre></div>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">start_state</span> <span class="o">=</span> <span class="n">start</span></code></pre></div>
+<p>指定由哪条运动链带动哪个末端，并要求每个采样状态通过碰撞检查。</p>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">group_name</span> <span class="o">=</span> <span class="s2">&quot;panda_arm&quot;</span></code></pre></div>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">link_name</span> <span class="o">=</span> <span class="s2">&quot;panda_hand&quot;</span></code></pre></div>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">waypoints</span> <span class="o">=</span> <span class="p">[</span><span class="n">p1</span><span class="p">,</span> <span class="n">p2</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">avoid_collisions</span> <span class="o">=</span> <span class="kc">True</span></code></pre></div>
+<p>步长为 5 毫米。它控制相邻采样的空间距离，不是机器人速度。</p>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">max_step</span> <span class="o">=</span> <span class="mf">0.005</span></code></pre></div>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">service</span> <span class="o">=</span> <span class="s2">&quot;/compute_cartesian_path&quot;</span></code></pre></div>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="n">full</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetCartesianPath</span><span class="p">,</span> <span class="n">service</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<p>先看服务返回码，再看完成比例。只有完整路径才进入后面的图。</p>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="n">full</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span></code></pre></div>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="n">full</span><span class="o">.</span><span class="n">fraction</span></code></pre></div>
+<div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">full</span><span class="o">.</span><span class="n">fraction</span> <span class="o">&gt;</span> <span class="mf">0.999</span></code></pre></div>
+<p>记录完成轨迹需要的采样点数量。改变步长后回来比较。</p>
+<div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="n">path</span> <span class="o">=</span> <span class="n">full</span><span class="o">.</span><span class="n">solution</span><span class="o">.</span><span class="n">joint_trajectory</span></code></pre></div>
+<div class="cell"><span>In [25]</span><pre tabindex="0"><code><span class="nb">len</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">points</span><span class="p">)</span></code></pre></div>
+<h2 id="step-3">03　从关节轨迹还原末端路径</h2>
+<div class="cell"><span>In [26]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span></code></pre></div>
+<div class="cell"><span>In [27]</span><pre tabindex="0"><code><span class="n">samples</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">states</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [28]</span><pre tabindex="0"><code><span class="n">xyz</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">lab</span><span class="o">.</span><span class="n">xyz</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">fk</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">s</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">samples</span><span class="p">])</span></code></pre></div>
+<div class="cell"><span>In [29]</span><pre tabindex="0"><code><span class="n">xyz</span><span class="p">[[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span></code></pre></div>
+<p>将路径投影到 YZ 平面。这里让同一张图跨单元格保留。</p>
+<div class="cell"><span>In [30]</span><pre tabindex="0"><code><span class="o">%</span><span class="n">matplotlib</span> <span class="n">inline</span></code></pre></div>
+<div class="cell"><span>In [31]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span></code></pre></div>
+<div class="cell"><span>In [32]</span><pre tabindex="0"><code><span class="n">fig</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">Figure</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span></code></pre></div>
+<div class="cell"><span>In [33]</span><pre tabindex="0"><code><span class="n">ax</span> <span class="o">=</span> <span class="n">fig</span><span class="o">.</span><span class="n">subplots</span><span class="p">()</span></code></pre></div>
+<p>纵横轴采用相同比例，避免夸大某个方向的位移。</p>
+<div class="cell"><span>In [34]</span><pre tabindex="0"><code><span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">xyz</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">xyz</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">],</span> <span class="s2">&quot;.-&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [35]</span><pre tabindex="0"><code><span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s2">&quot;Y (m)&quot;</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">&quot;Z (m)&quot;</span><span class="p">,</span> <span class="n">aspect</span><span class="o">=</span><span class="s2">&quot;equal&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [36]</span><pre tabindex="0"><code><span class="n">display</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span></code></pre></div>
+<h2 id="step-4">04　故意给出一个不可达路点</h2>
+<div class="cell"><span>In [37]</span><pre tabindex="0"><code><span class="n">far</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">p2</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [38]</span><pre tabindex="0"><code><span class="n">far</span><span class="o">.</span><span class="n">position</span><span class="o">.</span><span class="n">z</span> <span class="o">=</span> <span class="mf">3.0</span></code></pre></div>
+<div class="cell"><span>In [39]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">waypoints</span> <span class="o">=</span> <span class="p">[</span><span class="n">p1</span><span class="p">,</span> <span class="n">far</span><span class="p">]</span></code></pre></div>
+<p>只替换最后一个路点。比较这一次的返回码和完成比例。</p>
+<div class="cell"><span>In [40]</span><pre tabindex="0"><code><span class="n">partial</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetCartesianPath</span><span class="p">,</span> <span class="n">service</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [41]</span><pre tabindex="0"><code><span class="n">partial</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span></code></pre></div>
+<div class="cell"><span>In [42]</span><pre tabindex="0"><code><span class="n">partial</span><span class="o">.</span><span class="n">fraction</span></code></pre></div>
+<p>确认它确实是部分路径，结束模拟。</p>
+<div class="cell"><span>In [43]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">partial</span><span class="o">.</span><span class="n">fraction</span> <span class="o">&lt;</span> <span class="mf">1.0</span></code></pre></div>
+<div class="cell"><span>In [44]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span></code></pre></div>
+<h2 id="step-5">改一个参数</h2>
+<p>把步长减半，重新统计完整折线的轨迹点数。不要执行部分轨迹。</p>
+<p><strong>验收</strong>　能指出 fraction 小于 1 时，即使得到轨迹也没有到达所有路点。</p>
+<label class="finish"><input type="checkbox" data-book="07-cartesian"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./06-joint-plan.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./08-constraints.html">下一节 →</a></nav>
+</article></main></body></html>

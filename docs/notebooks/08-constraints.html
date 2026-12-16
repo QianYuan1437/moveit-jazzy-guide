@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>路径约束怎样改变可行性 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#scene">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">规划与约束 / 32 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　建立对照状态</a><a href="#step-2">02　给第一关节设定区间</a><a href="#step-3">03　只放宽上界</a><a href="#step-4">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/08-constraints.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./08-constraints.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>08 · 路径约束怎样改变可行性</h1>
+<p>限制第一关节的允许范围，用同一状态分别测试无约束、窄区间和宽区间，再把约束用于规划。</p>
+<p><strong>规划与约束</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。本章独占模拟器，换章前请运行 lab.stop()。</p>
+<h2 id="step-1">01　建立对照状态</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs</span><span class="w"> </span><span class="kn">import</span> <span class="n">msg</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.srv</span><span class="w"> </span><span class="kn">import</span> <span class="n">GetStateValidity</span></code></pre></div>
+<p>保存起点，复制一份关节角作为候选状态。</p>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="n">robot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">start</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="n">q</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">start</span><span class="p">)</span></code></pre></div>
+<p>只改第一关节。此时尚未添加任何路径约束。</p>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="n">q</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">0.18</span></code></pre></div>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">candidate</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">valid</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">candidate</span><span class="p">)</span></code></pre></div>
+<h2 id="step-2">02　给第一关节设定区间</h2>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">limit</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">joint</span><span class="p">(</span><span class="s2">&quot;panda_joint1&quot;</span><span class="p">,</span> <span class="n">q</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mf">0.18</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">window</span> <span class="o">=</span> <span class="n">msg</span><span class="o">.</span><span class="n">Constraints</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">window</span><span class="o">.</span><span class="n">joint_constraints</span> <span class="o">=</span> <span class="p">[</span><span class="n">limit</span><span class="p">]</span></code></pre></div>
+<p>用状态有效性服务单独测试候选状态，避免把求解器失败和约束失败混淆。</p>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">check</span> <span class="o">=</span> <span class="n">GetStateValidity</span><span class="o">.</span><span class="n">Request</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">check</span><span class="o">.</span><span class="n">group_name</span> <span class="o">=</span> <span class="s2">&quot;panda_arm&quot;</span></code></pre></div>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">check</span><span class="o">.</span><span class="n">robot_state</span> <span class="o">=</span> <span class="n">candidate</span></code></pre></div>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">check</span><span class="o">.</span><span class="n">constraints</span> <span class="o">=</span> <span class="n">window</span></code></pre></div>
+<p>预测结果后再请求检查。</p>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="n">service</span> <span class="o">=</span> <span class="s2">&quot;/check_state_validity&quot;</span></code></pre></div>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="n">narrow</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetStateValidity</span><span class="p">,</span> <span class="n">service</span><span class="p">,</span> <span class="n">check</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">narrow</span><span class="o">.</span><span class="n">valid</span></code></pre></div>
+<p>没有几何接触也可能无效。候选值偏离中心 0.18 rad，超出了 0.1 rad。</p>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="nb">len</span><span class="p">(</span><span class="n">narrow</span><span class="o">.</span><span class="n">contacts</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="ow">not</span> <span class="n">narrow</span><span class="o">.</span><span class="n">valid</span></code></pre></div>
+<h2 id="step-3">03　只放宽上界</h2>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="n">limit</span><span class="o">.</span><span class="n">tolerance_above</span> <span class="o">=</span> <span class="mf">0.25</span></code></pre></div>
+<div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="n">wide</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetStateValidity</span><span class="p">,</span> <span class="n">service</span><span class="p">,</span> <span class="n">check</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">wide</span><span class="o">.</span><span class="n">valid</span></code></pre></div>
+<p>复用第 06 章请求，把约束赋给 path_constraints。检查每个离散轨迹点是否满足范围。</p>
+<div class="cell"><span>In [25]</span><pre tabindex="0"><code><span class="n">req</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">request</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="mf">0.18</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [26]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span><span class="o">.</span><span class="n">path_constraints</span> <span class="o">=</span> <span class="n">window</span></code></pre></div>
+<div class="cell"><span>In [27]</span><pre tabindex="0"><code><span class="n">path</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<p>提取第一关节整列数据，先看最小值和最大值。</p>
+<div class="cell"><span>In [28]</span><pre tabindex="0"><code><span class="n">j1</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="n">path</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [29]</span><pre tabindex="0"><code><span class="nb">float</span><span class="p">(</span><span class="n">j1</span><span class="o">.</span><span class="n">min</span><span class="p">()),</span> <span class="nb">float</span><span class="p">(</span><span class="n">j1</span><span class="o">.</span><span class="n">max</span><span class="p">())</span></code></pre></div>
+<p>分别检查区间的上界和下界。</p>
+<div class="cell"><span>In [30]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">j1</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="n">limit</span><span class="o">.</span><span class="n">position</span> <span class="o">+</span> <span class="n">limit</span><span class="o">.</span><span class="n">tolerance_above</span> <span class="o">+</span> <span class="mf">1e-6</span></code></pre></div>
+<div class="cell"><span>In [31]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">j1</span><span class="o">.</span><span class="n">min</span><span class="p">()</span> <span class="o">&gt;=</span> <span class="n">limit</span><span class="o">.</span><span class="n">position</span> <span class="o">-</span> <span class="n">limit</span><span class="o">.</span><span class="n">tolerance_below</span> <span class="o">-</span> <span class="mf">1e-6</span></code></pre></div>
+<div class="cell"><span>In [32]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span></code></pre></div>
+<h2 id="step-4">改一个参数</h2>
+<p>将候选偏移改成 0.08 rad，同时把限位中心固定为起点。先修改 narrow 的预测，再检查输出。</p>
+<p><strong>验收</strong>　能说明终点约束和全程约束分别该放在哪个字段。离散点的检查不能证明任意插值都满足约束。</p>
+<label class="finish"><input type="checkbox" data-book="08-constraints"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./07-cartesian.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./09-world.html">下一节 →</a></nav>
+</article></main></body></html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>逐字段搭建 OMPL 规划请求 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#rviz">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">规划与约束 / 44 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　选择管线和起点</a><a href="#step-2">02　先写第一个关节的约束</a><a href="#step-3">03　保持另外六个关节的终点</a><a href="#step-4">04　调用一次服务</a><a href="#step-5">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/06-joint-plan.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./06-joint-plan.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>06 · 逐字段搭建 OMPL 规划请求</h1>
+<p>把 RViz 里的 Plan 拆开。每次只设置一个字段，最后用关节反馈证明规划与执行的区别。</p>
+<p><strong>规划与约束</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。本章独占模拟器，换章前请运行 lab.stop()。</p>
+<h2 id="step-1">01　选择管线和起点</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs</span><span class="w"> </span><span class="kn">import</span> <span class="n">msg</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.srv</span><span class="w"> </span><span class="kn">import</span> <span class="n">GetMotionPlan</span></code></pre></div>
+<p>只采集一次起点。规划与反馈比较都使用它。</p>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="n">robot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">start</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span></code></pre></div>
+<p>新建请求。spec 指向请求内部的消息，下面每次赋值都会写回 req。</p>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="n">req</span> <span class="o">=</span> <span class="n">GetMotionPlan</span><span class="o">.</span><span class="n">Request</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="n">spec</span> <span class="o">=</span> <span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span></code></pre></div>
+<p>panda_arm 决定哪些关节参与运动，start 决定规划从哪里开始。</p>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">group_name</span> <span class="o">=</span> <span class="s2">&quot;panda_arm&quot;</span></code></pre></div>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">start_state</span> <span class="o">=</span> <span class="n">start</span></code></pre></div>
+<p>先选 OMPL 管线，再选它提供的 RRTConnect 算法。</p>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">pipeline_id</span> <span class="o">=</span> <span class="s2">&quot;ompl&quot;</span></code></pre></div>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">planner_id</span> <span class="o">=</span> <span class="s2">&quot;RRTConnectkConfigDefault&quot;</span></code></pre></div>
+<p>给求解器 4 秒时间和一次尝试机会。此处的秒数不代表运动时长。</p>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">allowed_planning_time</span> <span class="o">=</span> <span class="mf">4.0</span></code></pre></div>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">num_planning_attempts</span> <span class="o">=</span> <span class="mi">1</span></code></pre></div>
+<p>两个系数分别限制速度和加速度。0.2 表示将相应上限缩放到 20%。</p>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">max_velocity_scaling_factor</span> <span class="o">=</span> <span class="mf">0.2</span></code></pre></div>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">max_acceleration_scaling_factor</span> <span class="o">=</span> <span class="mf">0.2</span></code></pre></div>
+<h2 id="step-2">02　先写第一个关节的约束</h2>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">q</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">start</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="n">delta</span> <span class="o">=</span> <span class="mf">0.15</span></code></pre></div>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="n">target</span> <span class="o">=</span> <span class="n">q</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">delta</span></code></pre></div>
+<p>位置用绝对角度表达。刚才已经把增量加到了起点上。</p>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">first</span> <span class="o">=</span> <span class="n">msg</span><span class="o">.</span><span class="n">JointConstraint</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="n">first</span><span class="o">.</span><span class="n">joint_name</span> <span class="o">=</span> <span class="s2">&quot;panda_joint1&quot;</span></code></pre></div>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="n">first</span><span class="o">.</span><span class="n">position</span> <span class="o">=</span> <span class="n">target</span></code></pre></div>
+<p>允许终点落入目标上下各 0.001 rad 的区间。打印消息，检查关节名称和容差。</p>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="n">first</span><span class="o">.</span><span class="n">tolerance_above</span> <span class="o">=</span> <span class="mf">0.001</span></code></pre></div>
+<div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="n">first</span><span class="o">.</span><span class="n">tolerance_below</span> <span class="o">=</span> <span class="mf">0.001</span></code></pre></div>
+<div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="n">first</span><span class="o">.</span><span class="n">weight</span> <span class="o">=</span> <span class="mf">1.0</span></code></pre></div>
+<div class="cell"><span>In [25]</span><pre tabindex="0"><code><span class="n">first</span></code></pre></div>
+<h2 id="step-3">03　保持另外六个关节的终点</h2>
+<p>把七条关节约束放在同一个 Constraints 中，要求同时满足。多个目标集合则代表候选目标。</p>
+<div class="cell"><span>In [26]</span><pre tabindex="0"><code><span class="n">rest</span> <span class="o">=</span> <span class="p">[</span><span class="n">lab</span><span class="o">.</span><span class="n">joint</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">JOINTS</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">q</span><span class="p">[</span><span class="mi">1</span><span class="p">:])]</span></code></pre></div>
+<div class="cell"><span>In [27]</span><pre tabindex="0"><code><span class="n">goal</span> <span class="o">=</span> <span class="n">msg</span><span class="o">.</span><span class="n">Constraints</span><span class="p">()</span></code></pre></div>
+<p>把七个目标装入同一个集合，并核对数量。</p>
+<div class="cell"><span>In [28]</span><pre tabindex="0"><code><span class="n">goal</span><span class="o">.</span><span class="n">joint_constraints</span> <span class="o">=</span> <span class="p">[</span><span class="n">first</span><span class="p">]</span> <span class="o">+</span> <span class="n">rest</span></code></pre></div>
+<div class="cell"><span>In [29]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">goal_constraints</span> <span class="o">=</span> <span class="p">[</span><span class="n">goal</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [30]</span><pre tabindex="0"><code><span class="nb">len</span><span class="p">(</span><span class="n">goal</span><span class="o">.</span><span class="n">joint_constraints</span><span class="p">)</span></code></pre></div>
+<h2 id="step-4">04　调用一次服务</h2>
+<div class="cell"><span>In [31]</span><pre tabindex="0"><code><span class="n">reply</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetMotionPlan</span><span class="p">,</span> <span class="s2">&quot;/plan_kinematic_path&quot;</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [32]</span><pre tabindex="0"><code><span class="n">result</span> <span class="o">=</span> <span class="n">reply</span><span class="o">.</span><span class="n">motion_plan_response</span></code></pre></div>
+<div class="cell"><span>In [33]</span><pre tabindex="0"><code><span class="n">result</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span></code></pre></div>
+<div class="cell"><span>In [34]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">result</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span> <span class="o">==</span> <span class="mi">1</span></code></pre></div>
+<p>读取关节名和离散采样点数。多次规划可能得到不同的点数。</p>
+<div class="cell"><span>In [35]</span><pre tabindex="0"><code><span class="n">path</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">trajectory</span><span class="o">.</span><span class="n">joint_trajectory</span></code></pre></div>
+<div class="cell"><span>In [36]</span><pre tabindex="0"><code><span class="n">path</span><span class="o">.</span><span class="n">joint_names</span></code></pre></div>
+<div class="cell"><span>In [37]</span><pre tabindex="0"><code><span class="nb">len</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">points</span><span class="p">)</span></code></pre></div>
+<p>第一关节允许 0.001 rad 误差，因此检查用容差。曲线来自时间参数化后的轨迹点。</p>
+<div class="cell"><span>In [38]</span><pre tabindex="0"><code><span class="n">j1</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="n">path</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [39]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">times</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">j1</span><span class="p">,</span> <span class="s2">&quot;Joint 1 (rad)&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [40]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">j1</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">target</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.002</span></code></pre></div>
+<p>再读一次关节反馈。你预计它靠近原来的起点，还是靠近目标？</p>
+<div class="cell"><span>In [41]</span><pre tabindex="0"><code><span class="n">after</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">())</span></code></pre></div>
+<div class="cell"><span>In [42]</span><pre tabindex="0"><code><span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [43]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">q</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">&lt;</span> <span class="mf">0.0001</span></code></pre></div>
+<div class="cell"><span>In [44]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span></code></pre></div>
+<h2 id="step-5">改一个参数</h2>
+<p>将 delta 改为 −0.2，重新运行本章。比较终点、规划耗时 result.planning_time 和轨迹时长。</p>
+<p><strong>验收</strong>　能说明为什么曲线终点改变，而反馈角仍与起点一致。</p>
+<label class="finish"><input type="checkbox" data-book="06-joint-plan"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./05-ik.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./07-cartesian.html">下一节 →</a></nav>
+</article></main></body></html>

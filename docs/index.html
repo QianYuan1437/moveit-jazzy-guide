@@ -8,6 +8,7 @@
 <script src="./theme.js"></script>
 <link rel="stylesheet" href="./style.css">
 <script defer src="./guide.js"></script>
+<script defer src="./notebooks/reader.js"></script>
 </head>
 <body>
 <a class="skip" href="#lessons">跳到课程</a>
@@ -44,21 +45,119 @@
 </nav>
 <section id="notebooks" class="notebook-list">
 <p class="eyebrow">ROS 2 HUMBLE / PYTHON 3.10</p>
-<h2>七章 Jupyter Notebook</h2>
-<p>点击章节预览代码，或在本机 Jupyter 里修改参数、运行实验。七章可独立打开，模拟实验请逐个运行。</p>
-<ol>
-<li data-topic="setup"><span class="nb-number">01</span><a class="nb-title" href="./notebooks/01-environment.html">确认内核与规划环境</a><div class="nb-actions"><a href="./notebooks/01-environment.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/01-environment.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/01-environment.ipynb" download>下载</a></div></li>
-<li data-topic="rviz"><span class="nb-number">02</span><a class="nb-title" href="./notebooks/02-planning.html">从关节状态到第一条轨迹</a><div class="nb-actions"><a href="./notebooks/02-planning.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/02-planning.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/02-planning.ipynb" download>下载</a></div></li>
-<li data-topic="scene"><span class="nb-number">03</span><a class="nb-title" href="./notebooks/03-collision.html">验证一次可重复的碰撞</a><div class="nb-actions"><a href="./notebooks/03-collision.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/03-collision.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/03-collision.ipynb" download>下载</a></div></li>
-<li data-topic="api"><span class="nb-number">04</span><a class="nb-title" href="./notebooks/04-cpp.html">在 Notebook 里调用 C++ 节点</a><div class="nb-actions"><a href="./notebooks/04-cpp.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/04-cpp.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/04-cpp.ipynb" download>下载</a></div></li>
-<li data-topic="robot"><span class="nb-number">05</span><a class="nb-title" href="./notebooks/05-configuration.html">检查 Panda 机器人配置</a><div class="nb-actions"><a href="./notebooks/05-configuration.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/05-configuration.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/05-configuration.ipynb" download>下载</a></div></li>
-<li data-topic="source"><span class="nb-number">06</span><a class="nb-title" href="./notebooks/06-workspace.html">编译并验证工作区覆盖层</a><div class="nb-actions"><a href="./notebooks/06-workspace.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/06-workspace.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/06-workspace.ipynb" download>下载</a></div></li>
-<li data-topic="capstone"><span class="nb-number">07</span><a class="nb-title" href="./notebooks/07-mujoco.html">用 MuJoCo 复核 MoveIt 轨迹</a><div class="nb-actions"><a href="./notebooks/07-mujoco.html">网页预览</a><a href="http://127.0.0.1:8888/notebooks/07-mujoco.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/07-mujoco.ipynb" download>下载</a></div></li>
-</ol>
+<h2>逐行练习 MoveIt 2</h2>
+<p>每格只运行一条命令。先预测结果，再按 <kbd>Shift</kbd> + <kbd>Enter</kbd> 验证。需要在本机操作时，先<a href="#notebook-help">启动 Jupyter</a>。</p>
+<div class="course-tools"><label>筛选练习 <input id="nb-search" type="search" placeholder="试试 IK、碰撞、Pilz" autocomplete="off"></label>
+<label><input type="checkbox" id="nb-remaining"> 只看未完成</label>
+<span id="nb-count" aria-live="polite"></span></div>
+<!-- course:start -->
+<div class="nb-stage"><h3>01　准备与工具</h3><ol>
+<li data-topic="setup" data-terms="Alt DataFrame Enter FloatSlider MoveIt Shift angle description display duration getsource import inline inspect ipywidgets lab linspace matplotlib max min mujoco numpy pandas panel preview print rad round step study table value vars whos widget">
+<input type="checkbox" data-book="00-workbench" aria-label="完成 用滑块读懂速度曲线">
+<a class="nb-title" href="./notebooks/00-workbench.html"><b>00</b> 用滑块读懂速度曲线<small>17 格</small></a>
+<div class="nb-actions"><a href="./notebooks/00-workbench.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/00-workbench.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/00-workbench.ipynb" download>下载</a></div>
+</li>
+<li data-topic="setup" data-terms="AMENT_PREFIX_PATH Conda Enter GetMotionPlan MoveIt Panda Python ROS ROS_DISTRO Request Shift __version__ assert environ envs executable from get group_name humble import jazzy_panda_lab lab motion_plan_request moveit_core moveit_msgs moveit_resources_panda_moveit_config moveit_setup_assistant mujoco opt panda_arm req ros share split srv study sys version_info">
+<input type="checkbox" data-book="01-kernel" aria-label="完成 分清内核、系统包和工作区">
+<a class="nb-title" href="./notebooks/01-kernel.html"><b>01</b> 分清内核、系统包和工作区<small>18 格</small></a>
+<div class="nb-actions"><a href="./notebooks/01-kernel.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/01-kernel.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/01-kernel.ipynb" download>下载</a></div>
+</li>
+</ol></div>
+<div class="nb-stage"><h3>02　机器人与状态</h3><ol>
+<li data-topic="robot" data-terms="Assistant ElementTree Enter JOINTS MoveIt Named Poses SRDF Setup Shift URDF action_ns angles arm assert attrib axis chain client config control etree find findall float for get gripper_moveit_controllers group group_state import joint joints kin kinematics kinematics_solver lab limit manager moveit_simple_controller_manager mujoco name names panda panda_arm panda_arm_controller panda_joint4 parse read_yaml ready ros2_control ros2_controllers ros__parameters set srdf study urdf value xml yaml">
+<input type="checkbox" data-book="02-model" aria-label="完成 沿着 URDF 找到规划组">
+<a class="nb-title" href="./notebooks/02-model.html"><b>02</b> 沿着 URDF 找到规划组<small>24 格</small></a>
+<div class="nb-actions"><a href="./notebooks/02-model.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/02-model.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/02-model.ipynb" download>下载</a></div>
+</li>
+<li data-topic="rviz" data-terms="Action Enter MoveIt ROS ROS_DOMAIN_ID RViz Shift action actions active assert by_name controllers dict env execute_trajectory from get_action_names_and_types get_node_names get_service_names_and_types import joint_state lab len move_action move_group mujoco name node panda_joint4 plan_kinematic_path position positions rclpy robot sample scene services set sorted start state stop study values zip">
+<input type="checkbox" data-book="03-graph" aria-label="完成 读懂 ROS 图与关节反馈">
+<a class="nb-title" href="./notebooks/03-graph.html"><b>03</b> 读懂 ROS 图与关节反馈<small>22 格</small></a>
+<div class="nb-actions"><a href="./notebooks/03-graph.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/03-graph.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/03-graph.ipynb" download>下载</a></div>
+</li>
+<li data-topic="robot" data-terms="Enter GetPositionFK MoveIt Panda Request Shift assert assert_allclose call compute_fk error_code fk_link_names flange frame_id from hand header import lab moveit_msgs mujoco numpy orientation panda_hand panda_link0 panda_link8 pose pose_stamped positions rad relative reply req robot robot_state shifted srv start state stop study testing trial val xyz">
+<input type="checkbox" data-book="04-fk" aria-label="完成 正运动学与参考坐标系">
+<a class="nb-title" href="./notebooks/04-fk.html"><b>04</b> 正运动学与参考坐标系<small>29 格</small></a>
+<div class="nb-actions"><a href="./notebooks/04-fk.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/04-fk.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/04-fk.ipynb" download>下载</a></div>
+</li>
+<li data-topic="robot" data-terms="Enter GetPositionIK MoveIt Request Shift True achieved assert avoid_collisions call compute_ik error_code error_mm failure from group_name ik_link_name ik_request import lab linalg moveit_msgs mujoco norm numpy panda_arm panda_hand pose pose_stamped position positions reply request robot robot_state round sec solution srv start state stop study target timeout val xyz">
+<input type="checkbox" data-book="05-ik" aria-label="完成 逆运动学与不可达目标">
+<a class="nb-title" href="./notebooks/05-ik.html"><b>05</b> 逆运动学与不可达目标<small>28 格</small></a>
+<div class="nb-actions"><a href="./notebooks/05-ik.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/05-ik.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/05-ik.ipynb" download>下载</a></div>
+</li>
+</ol></div>
+<div class="nb-stage"><h3>03　规划与约束</h3><ol>
+<li data-topic="rviz" data-terms="Constraints Enter GetMotionPlan JOINTS Joint JointConstraint MoveIt OMPL Plan RRTConnect RRTConnectkConfigDefault RViz Request Shift abs after allowed_planning_time assert call column delta draw error_code first for from goal goal_constraints group_name import joint joint_constraints joint_name joint_names joint_trajectory lab len max_acceleration_scaling_factor max_velocity_scaling_factor motion_plan_request motion_plan_response moveit_msgs msg mujoco num_planning_attempts ompl panda_arm panda_joint1 path pipeline_id plan_kinematic_path planner_id planning_time points position positions rad reply req rest result robot spec srv start start_state state stop study target times tolerance_above tolerance_below trajectory val weight zip">
+<input type="checkbox" data-book="06-joint-plan" aria-label="完成 逐字段搭建 OMPL 规划请求">
+<a class="nb-title" href="./notebooks/06-joint-plan.html"><b>06</b> 逐字段搭建 OMPL 规划请求<small>44 格</small></a>
+<div class="nb-actions"><a href="./notebooks/06-joint-plan.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/06-joint-plan.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/06-joint-plan.ipynb" download>下载</a></div>
+</li>
+<li data-topic="rviz" data-terms="Enter Figure GetCartesianPath MoveIt Pose Request Shift True array aspect assert avoid_collisions call compute_cartesian_path copy deepcopy display equal error_code far fig figsize for fraction frame_id from full group_name header import inline joint_trajectory lab len link_name matplotlib max_step moveit_msgs mujoco numpy panda_arm panda_hand panda_link0 partial path plot plt points pose position pyplot req robot round samples service set solution srv start start_state state states stop study subplots val waypoints xlabel xyz ylabel">
+<input type="checkbox" data-book="07-cartesian" aria-label="完成 笛卡尔路径与部分成功">
+<a class="nb-title" href="./notebooks/07-cartesian.html"><b>07</b> 笛卡尔路径与部分成功<small>44 格</small></a>
+<div class="nb-actions"><a href="./notebooks/07-cartesian.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/07-cartesian.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/07-cartesian.ipynb" download>下载</a></div>
+</li>
+<li data-topic="scene" data-terms="Constraints Enter GetStateValidity MoveIt Request Shift assert call candidate check check_state_validity column constraints contacts float from group_name import joint joint_constraints lab len limit max min motion_plan_request moveit_msgs msg mujoco narrow not panda_arm panda_joint1 path path_constraints plan position positions rad req request robot robot_state service srv start state stop study tolerance tolerance_above tolerance_below valid wide window">
+<input type="checkbox" data-book="08-constraints" aria-label="完成 路径约束怎样改变可行性">
+<a class="nb-title" href="./notebooks/08-constraints.html"><b>08</b> 路径约束怎样改变可行性<small>32 格</small></a>
+<div class="nb-actions"><a href="./notebooks/08-constraints.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/08-constraints.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/08-constraints.ipynb" download>下载</a></div>
+</li>
+</ol></div>
+<div class="nb-stage"><h3>04　场景与执行</h3><ol>
+<li data-topic="scene" data-terms="ADD ApplyPlanningScene BOX CollisionObject Enter GetStateValidity MoveIt REMOVE Request RobotState Shift SolidPrimitive True apply apply_planning_scene assert before box call check check_state_validity collision_objects contact_body_1 contact_body_2 contacts dimensions for from group_name header hit import is_diff lab moveit_msgs msg mujoco not operation pairs panda_arm pose primitive_poses primitives removed req response restored robot robot_state scene set shape shape_msgs sorted srv start state stop study study_box success type valid world">
+<input type="checkbox" data-book="09-world" aria-label="完成 规划场景与接触对">
+<a class="nb-title" href="./notebooks/09-world.html"><b>09</b> 规划场景与接触对<small>39 格</small></a>
+<div class="nb-actions"><a href="./notebooks/09-world.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/09-world.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/09-world.ipynb" download>下载</a></div>
+</li>
+<li data-topic="scene" data-terms="ADD AttachedCollisionObject CollisionObject Enter MoveIt REMOVE Shift apply assert attached attached_collision_objects box collision_objects for from import lab link_name moveit_msgs msg mujoco not object object_id operation panda_hand panda_leftfinger panda_rightfinger part payload pose position ready released robot robot_state sample_part scene snapshot start state stop study touch_links world">
+<input type="checkbox" data-book="10-payload" aria-label="完成 让物体跟随手爪">
+<a class="nb-title" href="./notebooks/10-payload.html"><b>10</b> 让物体跟随手爪<small>36 格</small></a>
+<div class="nb-actions"><a href="./notebooks/10-payload.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/10-payload.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/10-payload.ipynb" download>下载</a></div>
+</li>
+<li data-topic="rviz" data-terms="CHOMP DataFrame Enter GetMotionPlan J1_rad LIN MoveIt OMPL PTP Pilz QueryPlannerInterfaces RRTConnect RRTConnectkConfigDefault Request Shift assert call chomp codes column error_code for from import index info joint_trajectory lab len motion_plan_request motion_plan_response motion_s move_group moveit_msgs mujoco name ompl ompl_planning panda_arm pandas paths pilz_industrial_motion_planner pipeline_id plan_kinematic_path plan_s planner_configs planner_id planner_interfaces planning_time points query query_planner_interface read_yaml report req request results robot round service spec srv start state stop study times trajectory val yaml">
+<input type="checkbox" data-book="11-pipelines" aria-label="完成 比较 OMPL、CHOMP 与 Pilz">
+<a class="nb-title" href="./notebooks/11-pipelines.html"><b>11</b> 比较 OMPL、CHOMP 与 Pilz<small>36 格</small></a>
+<div class="nb-actions"><a href="./notebooks/11-pipelines.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/11-pipelines.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/11-pipelines.ipynb" download>下载</a></div>
+</li>
+<li data-topic="api" data-terms="Action Enter ExecuteTrajectory Goal MoveGroup MoveIt Panda RobotTrajectory Shift True abs action after assert before column command controllers delta error_code execute_trajectory expected from goal import initial is_diff joint_trajectory lab mock motion_plan_request move_action moveit_msgs mujoco path plan_only planned planned_trajectory planning_options planning_scene_diff positions rad request result robot start state stop study trajectory val">
+<input type="checkbox" data-book="12-actions" aria-label="完成 拆开 MoveGroup 和 ExecuteTrajectory">
+<a class="nb-title" href="./notebooks/12-actions.html"><b>12</b> 拆开 MoveGroup 和 ExecuteTrajectory<small>27 格</small></a>
+<div class="nb-actions"><a href="./notebooks/12-actions.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/12-actions.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/12-actions.ipynb" download>下载</a></div>
+</li>
+<li data-topic="rviz" data-terms="Enter MoveIt PTP Pilz Shift abs acceleration accelerations aligned all assert column diff draw fast field import interp lab max max_acceleration_scaling_factor max_velocity_scaling_factor motion_plan_request mujoco numpy pilz_industrial_motion_planner pipeline_id plan planner_id rad req request right robot slow spec start state stop study times velocities velocity">
+<input type="checkbox" data-book="13-timing" aria-label="完成 拆解速度、加速度与时间戳">
+<a class="nb-title" href="./notebooks/13-timing.html"><b>13</b> 拆解速度、加速度与时间戳<small>27 格</small></a>
+<div class="nb-actions"><a href="./notebooks/13-timing.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/13-timing.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/13-timing.ipynb" download>下载</a></div>
+</li>
+</ol></div>
+<div class="nb-stage"><h3>05　验证与综合</h3><ol>
+<li data-topic="source" data-terms="Action CMake CMakeLists Enter MoveGroupInterface MoveIt Python ROOT ROS Shift Target True Ubuntu abs arm assert bash build_cpp cmake cpp exceeds execute find_package for getsource import inspect install is_file is_relative_to jazzy_panda_lab lab line local_setup mujoco package plan_panda positions prefix print project read_text rejected robot run_cpp share source splitlines src start startswith state stop strip study txt xml">
+<input type="checkbox" data-book="14-cpp-build" aria-label="完成 编译与追踪 MoveGroupInterface">
+<a class="nb-title" href="./notebooks/14-cpp-build.html"><b>14</b> 编译与追踪 MoveGroupInterface<small>28 格</small></a>
+<div class="nb-actions"><a href="./notebooks/14-cpp-build.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/14-cpp-build.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/14-cpp-build.ipynb" download>下载</a></div>
+</li>
+<li data-topic="robot" data-terms="Enter False MoveIt Shift actual array assert compute_uv eps error_mm eye for import lab linalg minus mujoco norm numpy p_minus p_plus plus positions prediction rad robot round shape start state steps stop study svd trial xyz">
+<input type="checkbox" data-book="15-jacobian" aria-label="完成 从 FK 推导平移雅可比">
+<a class="nb-title" href="./notebooks/15-jacobian.html"><b>15</b> 从 FK 推导平移雅可比<small>26 格</small></a>
+<div class="nb-actions"><a href="./notebooks/15-jacobian.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/15-jacobian.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/15-jacobian.ipynb" download>下载</a></div>
+</li>
+<li data-topic="capstone" data-terms="Enter JOINTS MjData MoveIt MuJoCo Panda Position RobotState Shift URDF angles array assert axis bad_mm body copy data diff draw error error_mm for import indices joint lab len linalg max measured mj_forward mj_hand mj_model model mujoco norm numpy panda_hand path plan positions qpos qposadr reference req request robot samples start state states stop study times wrong xpos xyz">
+<input type="checkbox" data-book="16-crosscheck" aria-label="完成 用 MuJoCo 逐点复核轨迹">
+<a class="nb-title" href="./notebooks/16-crosscheck.html"><b>16</b> 用 MuJoCo 逐点复核轨迹<small>31 格</small></a>
+<div class="nb-actions"><a href="./notebooks/16-crosscheck.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/16-crosscheck.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/16-crosscheck.ipynb" download>下载</a></div>
+</li>
+<li data-topic="capstone" data-terms="CollisionObject Enter False GetMotionPlan MoveIt OMPL PTP Panda REMOVE RRTConnectkConfigDefault Shift True added all allowed_planning_time apply array assert assert_allclose atol auto axis base blocked blocker box call center copy detour diff error_code fold for from import lab leg1 leg2 leg3 len length_a length_b linalg line_a line_b mid motion_plan_request motion_plan_response moveit_msgs msg mujoco norm num_planning_attempts numpy obstacle ompl operation original pilz_industrial_motion_planner pipeline_id plan plan_kinematic_path planner_id positions probe ptp rad removed req request robot routes segment service spec srv start state states stop study sum target testing times total turn val valid validity world xyz">
+<input type="checkbox" data-book="17-detour" aria-label="完成 综合实验：让 Panda 绕开障碍">
+<a class="nb-title" href="./notebooks/17-detour.html"><b>17</b> 综合实验：让 Panda 绕开障碍<small>61 格</small></a>
+<div class="nb-actions"><a href="./notebooks/17-detour.html">预览</a><a href="http://127.0.0.1:8888/lab/tree/17-detour.ipynb" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/17-detour.ipynb" download>下载</a></div>
+</li>
+</ol></div>
+<!-- course:end -->
+<p hidden id="nb-empty">没有匹配的练习。请更改关键词或取消勾选「只看未完成」。</p>
 <details id="notebook-help">
 <summary>如何启动本机 Jupyter？</summary>
 <p>已配置本课程的 WSL 用户在 Ubuntu 终端运行 <code>bash ~/MoveIt/start.sh</code>，使用终端显示的带令牌链接首次登录。若服务已启动，可运行 <code>~/miniconda3/envs/mujoco/bin/jupyter server list</code> 查找地址。令牌仅供自己使用。</p>
-<p>在同一浏览器选择「本机运行」，确认内核为 <strong>MoveIt · mujoco (ROS 2 Humble)</strong>，按 <kbd>Shift</kbd> + <kbd>Enter</kbd> 逐格运行。网页预览无需安装，GitHub Pages 不运行 ROS。其他电脑请先完成<a href="https://github.com/QianYuan1437/moveit-jazzy-guide#notebook">环境配置</a>，单个 .ipynb 还需要配套文件。</p>
+<p>在同一浏览器选择「本机运行」，确认内核为 <strong>MoveIt · mujoco (ROS 2 Humble)</strong>。运行 <code>lab.start()</code> 后，模拟器会跨单元格保留场景。换章或中途退出前，在当前内核运行 <code>lab.stop()</code>。一次只运行一套模拟。网页上的完成标记单独保存在浏览器中。</p>
+<p>其他电脑请先完成<a href="https://github.com/QianYuan1437/moveit-jazzy-guide#notebook">环境配置</a>。Notebook 需要同目录的 <a href="./notebooks/study.py" download>study.py</a>、<a href="./notebooks/moveit_lab.py" download>moveit_lab.py</a> 和 <a href="./notebooks/panda.launch.py" download>panda.launch.py</a>。第 14 节还需要手册的 C++ 示例。</p>
 </details>
 </section>
 <section id="visual-lab" class="guide-lab">

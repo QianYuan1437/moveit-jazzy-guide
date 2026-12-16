@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>用 MuJoCo 逐点复核轨迹 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#capstone">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">验证与综合 / 31 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　构建只用于正运动学的模型</a><a href="#step-2">02　向 MoveIt 请求轨迹</a><a href="#step-3">03　手算第一帧</a><a href="#step-4">04　验证整条轨迹</a><a href="#step-5">05　故意交换关节顺序</a><a href="#step-6">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/16-crosscheck.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./16-crosscheck.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>16 · 用 MuJoCo 逐点复核轨迹</h1>
+<p>用同一份 URDF 和同一批关节角，对比 MoveIt 与 MuJoCo 的手爪位置。定位关节错序和末端参考点不一致带来的误差。</p>
+<p><strong>验证与综合</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。本章独占模拟器，换章前请运行 lab.stop()。</p>
+<h2 id="step-1">01　构建只用于正运动学的模型</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">mujoco</span></code></pre></div>
+<p>为避免外部网格依赖，模型保留关节与固定变换，移除碰撞网格并使用占位惯量。不可用它评价接触或动力学性能。</p>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="n">model</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">mj_model</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">model</span><span class="o">.</span><span class="n">nv</span></code></pre></div>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="n">model</span><span class="o">.</span><span class="n">body</span><span class="p">(</span><span class="s2">&quot;panda_hand&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">id</span></code></pre></div>
+<h2 id="step-2">02　向 MoveIt 请求轨迹</h2>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="n">robot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">start</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="n">req</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">request</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="mf">0.35</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">path</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<p>先把每个轨迹点转换为 RobotState，再请求 MoveIt 计算参考坐标。</p>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">samples</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">states</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">reference</span> <span class="o">=</span> <span class="p">[</span><span class="n">lab</span><span class="o">.</span><span class="n">xyz</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">fk</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">s</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">samples</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span></code></pre></div>
+<h2 id="step-3">03　手算第一帧</h2>
+<p>演示按关节名称写入 qpos。Panda 模型还包含手指关节，不能把七个臂关节的角度直接覆盖整个数组。</p>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">data</span> <span class="o">=</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">MjData</span><span class="p">(</span><span class="n">model</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">indices</span> <span class="o">=</span> <span class="p">[</span><span class="n">model</span><span class="o">.</span><span class="n">joint</span><span class="p">(</span><span class="n">k</span><span class="p">)</span><span class="o">.</span><span class="n">qposadr</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">lab</span><span class="o">.</span><span class="n">JOINTS</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">data</span><span class="o">.</span><span class="n">qpos</span><span class="p">[</span><span class="n">indices</span><span class="p">]</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">samples</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span></code></pre></div>
+<p>运行一次前向计算后，逐项比较两个引擎给出的第一帧位置。</p>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="n">mujoco</span><span class="o">.</span><span class="n">mj_forward</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="n">data</span><span class="o">.</span><span class="n">body</span><span class="p">(</span><span class="s2">&quot;panda_hand&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">xpos</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">reference</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span></code></pre></div>
+<h2 id="step-4">04　验证整条轨迹</h2>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="n">angles</span> <span class="o">=</span> <span class="p">[</span><span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">samples</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="n">measured</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">lab</span><span class="o">.</span><span class="n">mj_hand</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">angles</span><span class="p">])</span></code></pre></div>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="n">diff</span> <span class="o">=</span> <span class="n">measured</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">reference</span><span class="p">)</span></code></pre></div>
+<p>将每一行误差向量转换为一个距离，关心最差的那个采样点。</p>
+<div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="n">error_mm</span> <span class="o">=</span> <span class="mi">1000</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">diff</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="nb">len</span><span class="p">(</span><span class="n">error_mm</span><span class="p">),</span> <span class="n">error_mm</span><span class="o">.</span><span class="n">max</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [25]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">error_mm</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">&lt;</span> <span class="mf">0.1</span></code></pre></div>
+<div class="cell"><span>In [26]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">times</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">error_mm</span><span class="p">,</span> <span class="s2">&quot;Position error (mm)&quot;</span><span class="p">)</span></code></pre></div>
+<h2 id="step-5">05　故意交换关节顺序</h2>
+<div class="cell"><span>In [27]</span><pre tabindex="0"><code><span class="n">wrong</span> <span class="o">=</span> <span class="n">angles</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [28]</span><pre tabindex="0"><code><span class="n">wrong</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">wrong</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">wrong</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">wrong</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span></code></pre></div>
+<p>检查错误的关节映射会引入多大偏差。</p>
+<div class="cell"><span>In [29]</span><pre tabindex="0"><code><span class="n">bad_mm</span> <span class="o">=</span> <span class="mi">1000</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">mj_hand</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">wrong</span><span class="p">)</span> <span class="o">-</span> <span class="n">reference</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span></code></pre></div>
+<div class="cell"><span>In [30]</span><pre tabindex="0"><code><span class="n">bad_mm</span></code></pre></div>
+<div class="cell"><span>In [31]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">bad_mm</span> <span class="o">&gt;</span> <span class="mf">1.0</span></code></pre></div>
+<h2 id="step-6">改一个参数</h2>
+<p>改变第一关节角度增量，重做比较。把对照组改成任意两个数值不同的关节。</p>
+<p><strong>验收</strong>　能给出最大位置误差及其单位，并解释为什么 FK 一致不代表动力学跟踪性能良好。</p>
+<label class="finish"><input type="checkbox" data-book="16-crosscheck"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./15-jacobian.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./17-detour.html">下一节 →</a></nav>
+</article></main></body></html>

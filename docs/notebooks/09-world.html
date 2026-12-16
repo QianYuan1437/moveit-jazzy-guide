@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>规划场景与接触对 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#scene">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">场景与执行 / 39 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　记录基线</a><a href="#step-2">02　从几何体创建碰撞对象</a><a href="#step-3">03　仅提交变动的内容</a><a href="#step-4">04　查出是哪一对物体接触</a><a href="#step-5">05　删除同一个 ID</a><a href="#step-6">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/09-world.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./09-world.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>09 · 规划场景与接触对</h1>
+<p>把一个盒子放在手爪位置。先固定状态，再只改变世界物体，排除关节变化对实验的干扰。</p>
+<p><strong>场景与执行</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。本章独占模拟器，换章前请运行 lab.stop()。</p>
+<h2 id="step-1">01　记录基线</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs</span><span class="w"> </span><span class="kn">import</span> <span class="n">msg</span><span class="p">,</span> <span class="n">srv</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">shape_msgs.msg</span><span class="w"> </span><span class="kn">import</span> <span class="n">SolidPrimitive</span></code></pre></div>
+<p>先排除初始状态已经碰撞的可能。</p>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="n">robot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">start</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="n">before</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">valid</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">before</span></code></pre></div>
+<h2 id="step-2">02　从几何体创建碰撞对象</h2>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">pose</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">fk</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="n">shape</span> <span class="o">=</span> <span class="n">SolidPrimitive</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">shape</span><span class="o">.</span><span class="n">type</span> <span class="o">=</span> <span class="n">SolidPrimitive</span><span class="o">.</span><span class="n">BOX</span></code></pre></div>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">shape</span><span class="o">.</span><span class="n">dimensions</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.18</span><span class="p">,</span> <span class="mf">0.18</span><span class="p">,</span> <span class="mf">0.18</span><span class="p">]</span></code></pre></div>
+<p>盒子的尺寸以米为单位。几何体还需要参考系和唯一名称才能加入场景。</p>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">box</span> <span class="o">=</span> <span class="n">msg</span><span class="o">.</span><span class="n">CollisionObject</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">box</span><span class="o">.</span><span class="n">header</span> <span class="o">=</span> <span class="n">pose</span><span class="o">.</span><span class="n">header</span></code></pre></div>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">box</span><span class="o">.</span><span class="n">id</span> <span class="o">=</span> <span class="s2">&quot;study_box&quot;</span></code></pre></div>
+<p>形状与位姿按索引一一对应，两个列表都只有一个元素。</p>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">box</span><span class="o">.</span><span class="n">primitives</span> <span class="o">=</span> <span class="p">[</span><span class="n">shape</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">box</span><span class="o">.</span><span class="n">primitive_poses</span> <span class="o">=</span> <span class="p">[</span><span class="n">pose</span><span class="o">.</span><span class="n">pose</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="n">box</span><span class="o">.</span><span class="n">operation</span> <span class="o">=</span> <span class="n">msg</span><span class="o">.</span><span class="n">CollisionObject</span><span class="o">.</span><span class="n">ADD</span></code></pre></div>
+<h2 id="step-3">03　仅提交变动的内容</h2>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="n">req</span> <span class="o">=</span> <span class="n">srv</span><span class="o">.</span><span class="n">ApplyPlanningScene</span><span class="o">.</span><span class="n">Request</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">scene</span><span class="o">.</span><span class="n">is_diff</span> <span class="o">=</span> <span class="kc">True</span></code></pre></div>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">scene</span><span class="o">.</span><span class="n">robot_state</span><span class="o">.</span><span class="n">is_diff</span> <span class="o">=</span> <span class="kc">True</span></code></pre></div>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">scene</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">collision_objects</span> <span class="o">=</span> <span class="p">[</span><span class="n">box</span><span class="p">]</span></code></pre></div>
+<p>服务返回成功后，再读回世界物体列表，确认指定 ID 存在。</p>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="n">response</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">srv</span><span class="o">.</span><span class="n">ApplyPlanningScene</span><span class="p">,</span> <span class="s2">&quot;/apply_planning_scene&quot;</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">response</span><span class="o">.</span><span class="n">success</span></code></pre></div>
+<div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="p">[</span><span class="n">o</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">lab</span><span class="o">.</span><span class="n">scene</span><span class="p">(</span><span class="n">robot</span><span class="p">)</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">collision_objects</span><span class="p">]</span></code></pre></div>
+<h2 id="step-4">04　查出是哪一对物体接触</h2>
+<div class="cell"><span>In [25]</span><pre tabindex="0"><code><span class="n">check</span> <span class="o">=</span> <span class="n">srv</span><span class="o">.</span><span class="n">GetStateValidity</span><span class="o">.</span><span class="n">Request</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [26]</span><pre tabindex="0"><code><span class="n">check</span><span class="o">.</span><span class="n">robot_state</span> <span class="o">=</span> <span class="n">start</span></code></pre></div>
+<div class="cell"><span>In [27]</span><pre tabindex="0"><code><span class="n">check</span><span class="o">.</span><span class="n">group_name</span> <span class="o">=</span> <span class="s2">&quot;panda_arm&quot;</span></code></pre></div>
+<div class="cell"><span>In [28]</span><pre tabindex="0"><code><span class="n">hit</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">srv</span><span class="o">.</span><span class="n">GetStateValidity</span><span class="p">,</span> <span class="s2">&quot;/check_state_validity&quot;</span><span class="p">,</span> <span class="n">check</span><span class="p">)</span></code></pre></div>
+<p>若检查失败，继续看接触物体的名称，找出碰撞来自哪里。</p>
+<div class="cell"><span>In [29]</span><pre tabindex="0"><code><span class="n">hit</span><span class="o">.</span><span class="n">valid</span></code></pre></div>
+<div class="cell"><span>In [30]</span><pre tabindex="0"><code><span class="n">pairs</span> <span class="o">=</span> <span class="p">[(</span><span class="n">c</span><span class="o">.</span><span class="n">contact_body_1</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">contact_body_2</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">hit</span><span class="o">.</span><span class="n">contacts</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [31]</span><pre tabindex="0"><code><span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">pairs</span><span class="p">))</span></code></pre></div>
+<div class="cell"><span>In [32]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="ow">not</span> <span class="n">hit</span><span class="o">.</span><span class="n">valid</span></code></pre></div>
+<h2 id="step-5">05　删除同一个 ID</h2>
+<div class="cell"><span>In [33]</span><pre tabindex="0"><code><span class="n">box</span><span class="o">.</span><span class="n">operation</span> <span class="o">=</span> <span class="n">msg</span><span class="o">.</span><span class="n">CollisionObject</span><span class="o">.</span><span class="n">REMOVE</span></code></pre></div>
+<div class="cell"><span>In [34]</span><pre tabindex="0"><code><span class="n">removed</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">world</span><span class="o">=</span><span class="p">[</span><span class="n">box</span><span class="p">])</span></code></pre></div>
+<div class="cell"><span>In [35]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">removed</span></code></pre></div>
+<p>第三次仍传入原来的关节状态。唯一改变的是场景。</p>
+<div class="cell"><span>In [36]</span><pre tabindex="0"><code><span class="n">restored</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">valid</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [37]</span><pre tabindex="0"><code><span class="n">before</span><span class="p">,</span> <span class="n">hit</span><span class="o">.</span><span class="n">valid</span><span class="p">,</span> <span class="n">restored</span></code></pre></div>
+<div class="cell"><span>In [38]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">restored</span></code></pre></div>
+<div class="cell"><span>In [39]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span></code></pre></div>
+<h2 id="step-6">改一个参数</h2>
+<p>将盒子沿 z 轴上移 0.5 m，预测哪些接触对会消失，按预测调整断言。</p>
+<p><strong>验收</strong>　能复现有效、碰撞、恢复三种状态，并解释为什么必须使用同一份 RobotState。</p>
+<label class="finish"><input type="checkbox" data-book="09-world"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./08-constraints.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./10-payload.html">下一节 →</a></nav>
+</article></main></body></html>

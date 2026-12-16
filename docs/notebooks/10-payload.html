@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>让物体跟随手爪 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#scene">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">场景与执行 / 36 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　放置一个小工件</a><a href="#step-2">02　用 ID 引用已有物体</a><a href="#step-3">03　核对所属集合</a><a href="#step-4">04　解除附着并清理场景</a><a href="#step-5">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/10-payload.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./10-payload.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>10 · 让物体跟随手爪</h1>
+<p>在世界物体和附着物之间转换同一个小盒子。读回场景，检查物体所属的坐标系和允许接触的链节。</p>
+<p><strong>场景与执行</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。本章独占模拟器，换章前请运行 lab.stop()。</p>
+<h2 id="step-1">01　放置一个小工件</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.msg</span><span class="w"> </span><span class="kn">import</span> <span class="n">AttachedCollisionObject</span><span class="p">,</span> <span class="n">CollisionObject</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="n">robot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></code></pre></div>
+<p>取手爪当前位姿，作为工件的放置基准。</p>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="n">start</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">pose</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">fk</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">start</span><span class="p">)</span></code></pre></div>
+<p>ready 时手爪朝下。把工件中心放在手爪原点下方 10 厘米。</p>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="n">pose</span><span class="o">.</span><span class="n">pose</span><span class="o">.</span><span class="n">position</span><span class="o">.</span><span class="n">z</span> <span class="o">-=</span> <span class="mf">0.10</span></code></pre></div>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="n">object_id</span> <span class="o">=</span> <span class="s2">&quot;sample_part&quot;</span></code></pre></div>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">part</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">box</span><span class="p">(</span><span class="n">pose</span><span class="p">,</span> <span class="mf">0.025</span><span class="p">,</span> <span class="n">object_id</span><span class="p">)</span></code></pre></div>
+<p>先把它加入世界，确认场景里能找到工件。</p>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="n">ok</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">world</span><span class="o">=</span><span class="p">[</span><span class="n">part</span><span class="p">])</span></code></pre></div>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">ok</span></code></pre></div>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="p">[</span><span class="n">o</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">lab</span><span class="o">.</span><span class="n">scene</span><span class="p">(</span><span class="n">robot</span><span class="p">)</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">collision_objects</span><span class="p">]</span></code></pre></div>
+<h2 id="step-2">02　用 ID 引用已有物体</h2>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">payload</span> <span class="o">=</span> <span class="n">AttachedCollisionObject</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">payload</span><span class="o">.</span><span class="n">link_name</span> <span class="o">=</span> <span class="s2">&quot;panda_hand&quot;</span></code></pre></div>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">payload</span><span class="o">.</span><span class="n">object</span><span class="o">.</span><span class="n">id</span> <span class="o">=</span> <span class="n">object_id</span></code></pre></div>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">payload</span><span class="o">.</span><span class="n">object</span><span class="o">.</span><span class="n">operation</span> <span class="o">=</span> <span class="n">CollisionObject</span><span class="o">.</span><span class="n">ADD</span></code></pre></div>
+<p>列出允许与工件接触的手部链节，再提交附着操作。</p>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">payload</span><span class="o">.</span><span class="n">touch_links</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;panda_hand&quot;</span><span class="p">,</span> <span class="s2">&quot;panda_leftfinger&quot;</span><span class="p">,</span> <span class="s2">&quot;panda_rightfinger&quot;</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="n">ok</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">attached</span><span class="o">=</span><span class="p">[</span><span class="n">payload</span><span class="p">])</span></code></pre></div>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">ok</span></code></pre></div>
+<h2 id="step-3">03　核对所属集合</h2>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">snapshot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">scene</span><span class="p">(</span><span class="n">robot</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="n">world</span> <span class="o">=</span> <span class="p">[</span><span class="n">o</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">snapshot</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">collision_objects</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="n">attached</span> <span class="o">=</span> <span class="n">snapshot</span><span class="o">.</span><span class="n">robot_state</span><span class="o">.</span><span class="n">attached_collision_objects</span></code></pre></div>
+<p>同一个物体不能在世界和附着列表中重复出现。</p>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="p">[(</span><span class="n">a</span><span class="o">.</span><span class="n">object</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">link_name</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">attached</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">object_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">world</span></code></pre></div>
+<div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">object_id</span> <span class="ow">in</span> <span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">object</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">attached</span><span class="p">]</span></code></pre></div>
+<p>这是规划场景中的刚性附着。没有模拟夹爪接触力或摩擦。</p>
+<div class="cell"><span>In [25]</span><pre tabindex="0"><code><span class="n">attached</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">touch_links</span></code></pre></div>
+<h2 id="step-4">04　解除附着并清理场景</h2>
+<div class="cell"><span>In [26]</span><pre tabindex="0"><code><span class="n">payload</span><span class="o">.</span><span class="n">object</span><span class="o">.</span><span class="n">operation</span> <span class="o">=</span> <span class="n">CollisionObject</span><span class="o">.</span><span class="n">REMOVE</span></code></pre></div>
+<div class="cell"><span>In [27]</span><pre tabindex="0"><code><span class="n">ok</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">attached</span><span class="o">=</span><span class="p">[</span><span class="n">payload</span><span class="p">])</span></code></pre></div>
+<div class="cell"><span>In [28]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">ok</span></code></pre></div>
+<p>解除附着后，检查物体是否回到了世界坐标下。</p>
+<div class="cell"><span>In [29]</span><pre tabindex="0"><code><span class="n">released</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">scene</span><span class="p">(</span><span class="n">robot</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [30]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="ow">not</span> <span class="n">released</span><span class="o">.</span><span class="n">robot_state</span><span class="o">.</span><span class="n">attached_collision_objects</span></code></pre></div>
+<div class="cell"><span>In [31]</span><pre tabindex="0"><code><span class="p">[</span><span class="n">o</span><span class="o">.</span><span class="n">id</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">released</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">collision_objects</span><span class="p">]</span></code></pre></div>
+<p>最后从世界中删除它，避免影响下一次对照。</p>
+<div class="cell"><span>In [32]</span><pre tabindex="0"><code><span class="n">part</span><span class="o">.</span><span class="n">operation</span> <span class="o">=</span> <span class="n">CollisionObject</span><span class="o">.</span><span class="n">REMOVE</span></code></pre></div>
+<div class="cell"><span>In [33]</span><pre tabindex="0"><code><span class="n">ok</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">world</span><span class="o">=</span><span class="p">[</span><span class="n">part</span><span class="p">])</span></code></pre></div>
+<div class="cell"><span>In [34]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">ok</span></code></pre></div>
+<p>确认列表已经为空。</p>
+<div class="cell"><span>In [35]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="ow">not</span> <span class="n">lab</span><span class="o">.</span><span class="n">scene</span><span class="p">(</span><span class="n">robot</span><span class="p">)</span><span class="o">.</span><span class="n">world</span><span class="o">.</span><span class="n">collision_objects</span></code></pre></div>
+<div class="cell"><span>In [36]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span></code></pre></div>
+<h2 id="step-5">改一个参数</h2>
+<p>改变物体 ID，重跑并记录附着前、附着后与释放后的两个集合。</p>
+<p><strong>验收</strong>　能说明 touch_links 为什么只应包含预期接触的链节，并区分场景附着和实际抓取。</p>
+<label class="finish"><input type="checkbox" data-book="10-payload"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./09-world.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./11-pipelines.html">下一节 →</a></nav>
+</article></main></body></html>

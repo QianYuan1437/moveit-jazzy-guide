@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拆解速度、加速度与时间戳 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#rviz">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">场景与执行 / 27 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　控制起点、终点与规划器</a><a href="#step-2">02　只改变速度上限</a><a href="#step-3">03　读出带单位的时间轴</a><a href="#step-4">04　比较速度曲线</a><a href="#step-5">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/13-timing.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./13-timing.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>13 · 拆解速度、加速度与时间戳</h1>
+<p>用同一条 Pilz 关节运动比较两档速度缩放。读取轨迹点的时间、速度、加速度并检查单位。</p>
+<p><strong>场景与执行</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。本章独占模拟器，换章前请运行 lab.stop()。</p>
+<h2 id="step-1">01　控制起点、终点与规划器</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="n">robot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></code></pre></div>
+<p>这次选择较大的运动范围，便于看清速度曲线的变化。</p>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="n">start</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">req</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">request</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="mf">0.65</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="n">spec</span> <span class="o">=</span> <span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span></code></pre></div>
+<p>固定 PTP 和加速度上限，避免同时改变多个因素。</p>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">pipeline_id</span> <span class="o">=</span> <span class="s2">&quot;pilz_industrial_motion_planner&quot;</span></code></pre></div>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">planner_id</span> <span class="o">=</span> <span class="s2">&quot;PTP&quot;</span></code></pre></div>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">max_acceleration_scaling_factor</span> <span class="o">=</span> <span class="mf">0.4</span></code></pre></div>
+<h2 id="step-2">02　只改变速度上限</h2>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">max_velocity_scaling_factor</span> <span class="o">=</span> <span class="mf">0.15</span></code></pre></div>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">slow</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<p>保持其他输入相同，将速度上限提高四倍。</p>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">max_velocity_scaling_factor</span> <span class="o">=</span> <span class="mf">0.6</span></code></pre></div>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">fast</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span></code></pre></div>
+<h2 id="step-3">03　读出带单位的时间轴</h2>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">t</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">times</span><span class="p">(</span><span class="n">slow</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">t</span><span class="p">[:</span><span class="mi">5</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="n">tf</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">times</span><span class="p">(</span><span class="n">fast</span><span class="p">)</span></code></pre></div>
+<p>轨迹时长未必严格反比。短距离运动可能受到加速度上限约束。</p>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">t</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">tf</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">t</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">tf</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">t</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">tf</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span></code></pre></div>
+<h2 id="step-4">04　比较速度曲线</h2>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="n">v</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="n">slow</span><span class="p">,</span> <span class="n">field</span><span class="o">=</span><span class="s2">&quot;velocities&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="n">vf</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="n">fast</span><span class="p">,</span> <span class="n">field</span><span class="o">=</span><span class="s2">&quot;velocities&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">v</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">vf</span><span class="p">))</span></code></pre></div>
+<p>将快轨迹插值到相同时间基准。快轨迹结束后，速度按零延拓。</p>
+<div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="n">aligned</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">tf</span><span class="p">,</span> <span class="n">vf</span><span class="p">,</span> <span class="n">right</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [25]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="s2">&quot;J1 velocity (rad/s)&quot;</span><span class="p">,</span> <span class="n">aligned</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [26]</span><pre tabindex="0"><code><span class="n">a</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="n">slow</span><span class="p">,</span> <span class="n">field</span><span class="o">=</span><span class="s2">&quot;accelerations&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [27]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="s2">&quot;J1 acceleration (rad/s²)&quot;</span><span class="p">)</span></code></pre></div>
+<h2 id="step-5">改一个参数</h2>
+<p>只修改加速度缩放，记录两档运动时长之比。比较速度曲线顶端是否出现平台。</p>
+<p><strong>验收</strong>　能从时间戳复原轨迹时长，并解释为什么点数较多不一定代表算法更慢。</p>
+<label class="finish"><input type="checkbox" data-book="13-timing"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./12-actions.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./14-cpp-build.html">下一节 →</a></nav>
+</article></main></body></html>

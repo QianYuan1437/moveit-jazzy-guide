@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>比较 OMPL、CHOMP 与 Pilz · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#rviz">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">场景与执行 / 36 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　向运行中的 move_group 查询插件</a><a href="#step-2">02　建立可重复的起点</a><a href="#step-3">03　切换到 CHOMP</a><a href="#step-4">04　Pilz 点到点与直线运动</a><a href="#step-5">05　先检查错误码，再测量</a><a href="#step-6">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/11-pipelines.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./11-pipelines.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>11 · 比较 OMPL、CHOMP 与 Pilz</h1>
+<p>给三条管线同一个起点和关节目标。记录规划耗时、轨迹时长和终点，观察算法选择与时间参数化的影响。</p>
+<p><strong>场景与执行</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。本章独占模拟器，换章前请运行 lab.stop()。</p>
+<h2 id="step-1">01　向运行中的 move_group 查询插件</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.srv</span><span class="w"> </span><span class="kn">import</span> <span class="n">QueryPlannerInterfaces</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="n">robot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></code></pre></div>
+<p>列出实际加载的管线，避免把磁盘上存在的配置误认为活动插件。</p>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="n">query</span> <span class="o">=</span> <span class="n">QueryPlannerInterfaces</span><span class="o">.</span><span class="n">Request</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">info</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">QueryPlannerInterfaces</span><span class="p">,</span> <span class="s2">&quot;/query_planner_interface&quot;</span><span class="p">,</span> <span class="n">query</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="p">[(</span><span class="n">p</span><span class="o">.</span><span class="n">pipeline_id</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">info</span><span class="o">.</span><span class="n">planner_interfaces</span><span class="p">]</span></code></pre></div>
+<p>管线名选择插件，planner_id 在插件内部选择算法。先对照配置中的算法名称。</p>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="n">ompl</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">read_yaml</span><span class="p">(</span><span class="s2">&quot;ompl_planning.yaml&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">ompl</span><span class="p">[</span><span class="s2">&quot;panda_arm&quot;</span><span class="p">][</span><span class="s2">&quot;planner_configs&quot;</span><span class="p">][:</span><span class="mi">6</span><span class="p">]</span></code></pre></div>
+<h2 id="step-2">02　建立可重复的起点</h2>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.srv</span><span class="w"> </span><span class="kn">import</span> <span class="n">GetMotionPlan</span></code></pre></div>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">start</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">req</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">request</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="mf">0.28</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">spec</span> <span class="o">=</span> <span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span></code></pre></div>
+<p>保留同一个服务名和同一组目标，第一次使用 RRTConnect。</p>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">service</span> <span class="o">=</span> <span class="s2">&quot;/plan_kinematic_path&quot;</span></code></pre></div>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">planner_id</span> <span class="o">=</span> <span class="s2">&quot;RRTConnectkConfigDefault&quot;</span></code></pre></div>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">a</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetMotionPlan</span><span class="p">,</span> <span class="n">service</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<h2 id="step-3">03　切换到 CHOMP</h2>
+<p>清除 OMPL 专用的算法名。CHOMP 使用自身的优化参数。</p>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">pipeline_id</span> <span class="o">=</span> <span class="s2">&quot;chomp&quot;</span></code></pre></div>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">planner_id</span> <span class="o">=</span> <span class="s2">&quot;&quot;</span></code></pre></div>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="n">b</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetMotionPlan</span><span class="p">,</span> <span class="n">service</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<h2 id="step-4">04　Pilz 点到点与直线运动</h2>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">pipeline_id</span> <span class="o">=</span> <span class="s2">&quot;pilz_industrial_motion_planner&quot;</span></code></pre></div>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">planner_id</span> <span class="o">=</span> <span class="s2">&quot;PTP&quot;</span></code></pre></div>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="n">c</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetMotionPlan</span><span class="p">,</span> <span class="n">service</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<p>只把 PTP 改成 LIN，观察末端直线运动对冗余关节的影响。</p>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="n">spec</span><span class="o">.</span><span class="n">planner_id</span> <span class="o">=</span> <span class="s2">&quot;LIN&quot;</span></code></pre></div>
+<div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="n">d</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetMotionPlan</span><span class="p">,</span> <span class="n">service</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<h2 id="step-5">05　先检查错误码，再测量</h2>
+<div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="n">results</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="o">.</span><span class="n">motion_plan_response</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">d</span><span class="p">)]</span></code></pre></div>
+<div class="cell"><span>In [25]</span><pre tabindex="0"><code><span class="n">codes</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">results</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [26]</span><pre tabindex="0"><code><span class="n">codes</span></code></pre></div>
+<div class="cell"><span>In [27]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">codes</span> <span class="o">==</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span></code></pre></div>
+<p>四次请求全部成功后再取出轨迹。表格每一行对应一次请求。</p>
+<div class="cell"><span>In [28]</span><pre tabindex="0"><code><span class="n">paths</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="o">.</span><span class="n">trajectory</span><span class="o">.</span><span class="n">joint_trajectory</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">results</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [29]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span></code></pre></div>
+<div class="cell"><span>In [30]</span><pre tabindex="0"><code><span class="n">report</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;RRTConnect&quot;</span><span class="p">,</span> <span class="s2">&quot;CHOMP&quot;</span><span class="p">,</span> <span class="s2">&quot;PTP&quot;</span><span class="p">,</span> <span class="s2">&quot;LIN&quot;</span><span class="p">])</span></code></pre></div>
+<p>第一列记录求解耗时，第二列取最后一个点的时间戳。</p>
+<div class="cell"><span>In [31]</span><pre tabindex="0"><code><span class="n">report</span><span class="p">[</span><span class="s2">&quot;plan_s&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span><span class="o">.</span><span class="n">planning_time</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [32]</span><pre tabindex="0"><code><span class="n">report</span><span class="p">[</span><span class="s2">&quot;motion_s&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">lab</span><span class="o">.</span><span class="n">times</span><span class="p">(</span><span class="n">p</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [33]</span><pre tabindex="0"><code><span class="n">report</span><span class="p">[</span><span class="s2">&quot;points&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">points</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">]</span></code></pre></div>
+<p>最后对比第一关节的终点，尤其留意 LIN 一行。</p>
+<div class="cell"><span>In [34]</span><pre tabindex="0"><code><span class="n">report</span><span class="p">[</span><span class="s2">&quot;J1_rad&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">lab</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="n">p</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [35]</span><pre tabindex="0"><code><span class="n">report</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [36]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span></code></pre></div>
+<h2 id="step-6">改一个参数</h2>
+<p>改变目标增量，再重复三次。比较 PTP 和 LIN 的末端路径，不要仅按一次耗时排名。</p>
+<p><strong>验收</strong>　能区分求解时间和轨迹时间。LIN 约束末端直线移动，冗余机械臂的关节终点可能与 PTP 有差异。</p>
+<label class="finish"><input type="checkbox" data-book="11-pipelines"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./10-payload.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./12-actions.html">下一节 →</a></nav>
+</article></main></body></html>

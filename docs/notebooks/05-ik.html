@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>逆运动学与不可达目标 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#robot">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">机器人与状态 / 28 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　准备种子和目标</a><a href="#step-2">02　显式设置 IK 请求</a><a href="#step-3">03　用 FK 复核逆解</a><a href="#step-4">04　制造明确的失败</a><a href="#step-5">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/05-ik.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./05-ik.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>05 · 逆运动学与不可达目标</h1>
+<p>把手爪平移两厘米，再从逆解算回末端位置。用一个不可达目标检查错误处理。</p>
+<p><strong>机器人与状态</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。本章独占模拟器，换章前请运行 lab.stop()。</p>
+<h2 id="step-1">01　准备种子和目标</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.srv</span><span class="w"> </span><span class="kn">import</span> <span class="n">GetPositionIK</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span></code></pre></div>
+<p>取当前状态作为种子。后面的目标位姿从这份状态推算出来。</p>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="n">robot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">state</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="n">target</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">fk</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">state</span><span class="p">)</span></code></pre></div>
+<p>保留四元数，只改基座坐标系下的 z 值。</p>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="n">target</span><span class="o">.</span><span class="n">pose</span><span class="o">.</span><span class="n">position</span><span class="o">.</span><span class="n">z</span> <span class="o">+=</span> <span class="mf">0.02</span></code></pre></div>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">xyz</span><span class="p">(</span><span class="n">target</span><span class="p">)</span></code></pre></div>
+<h2 id="step-2">02　显式设置 IK 请求</h2>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="n">request</span> <span class="o">=</span> <span class="n">GetPositionIK</span><span class="o">.</span><span class="n">Request</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">ik</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">ik_request</span></code></pre></div>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">ik</span><span class="o">.</span><span class="n">group_name</span> <span class="o">=</span> <span class="s2">&quot;panda_arm&quot;</span></code></pre></div>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">ik</span><span class="o">.</span><span class="n">ik_link_name</span> <span class="o">=</span> <span class="s2">&quot;panda_hand&quot;</span></code></pre></div>
+<p>种子给求解器提供搜索起点，目标给出手爪要到达的位置与方向。</p>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">ik</span><span class="o">.</span><span class="n">robot_state</span> <span class="o">=</span> <span class="n">state</span></code></pre></div>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">ik</span><span class="o">.</span><span class="n">pose_stamped</span> <span class="o">=</span> <span class="n">target</span></code></pre></div>
+<p>打开避碰过滤，给本次逆解留一秒搜索时间。</p>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">ik</span><span class="o">.</span><span class="n">avoid_collisions</span> <span class="o">=</span> <span class="kc">True</span></code></pre></div>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">ik</span><span class="o">.</span><span class="n">timeout</span><span class="o">.</span><span class="n">sec</span> <span class="o">=</span> <span class="mi">1</span></code></pre></div>
+<p>只有返回码为 1 时才继续读取解。</p>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="n">reply</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetPositionIK</span><span class="p">,</span> <span class="s2">&quot;/compute_ik&quot;</span><span class="p">,</span> <span class="n">request</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">reply</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span> <span class="o">==</span> <span class="mi">1</span></code></pre></div>
+<h2 id="step-3">03　用 FK 复核逆解</h2>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">reply</span><span class="o">.</span><span class="n">solution</span><span class="p">),</span> <span class="mi">4</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="n">achieved</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">fk</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">reply</span><span class="o">.</span><span class="n">solution</span><span class="p">)</span></code></pre></div>
+<p>用两个三维位置之差的范数作为误差，不比较两组关节角是否完全相等。</p>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="n">error_mm</span> <span class="o">=</span> <span class="mi">1000</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">xyz</span><span class="p">(</span><span class="n">achieved</span><span class="p">)</span> <span class="o">-</span> <span class="n">lab</span><span class="o">.</span><span class="n">xyz</span><span class="p">(</span><span class="n">target</span><span class="p">))</span></code></pre></div>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="n">error_mm</span></code></pre></div>
+<div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">error_mm</span> <span class="o">&lt;</span> <span class="mf">1.0</span></code></pre></div>
+<h2 id="step-4">04　制造明确的失败</h2>
+<p>把目标放到基座上方 5 米。失败响应不应作为新的机器人状态继续使用。</p>
+<div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="n">ik</span><span class="o">.</span><span class="n">pose_stamped</span><span class="o">.</span><span class="n">pose</span><span class="o">.</span><span class="n">position</span><span class="o">.</span><span class="n">z</span> <span class="o">=</span> <span class="mf">5.0</span></code></pre></div>
+<div class="cell"><span>In [25]</span><pre tabindex="0"><code><span class="n">failure</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetPositionIK</span><span class="p">,</span> <span class="s2">&quot;/compute_ik&quot;</span><span class="p">,</span> <span class="n">request</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [26]</span><pre tabindex="0"><code><span class="n">failure</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span></code></pre></div>
+<p>确认这次失败符合预期，再关闭模拟器。</p>
+<div class="cell"><span>In [27]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">failure</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span> <span class="o">!=</span> <span class="mi">1</span></code></pre></div>
+<div class="cell"><span>In [28]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span></code></pre></div>
+<h2 id="step-5">改一个参数</h2>
+<p>把平移方向改为 x，再从种子状态开始重跑。对照关节角和位置误差。</p>
+<p><strong>验收</strong>　能用返回码区分成功与失败。位置吻合不代表所有关节角都唯一。</p>
+<label class="finish"><input type="checkbox" data-book="05-ik"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./04-fk.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./06-joint-plan.html">下一节 →</a></nav>
+</article></main></body></html>

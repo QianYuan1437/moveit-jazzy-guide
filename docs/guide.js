@@ -45,12 +45,15 @@ if (distro === 'humble') {
   }
 }
 
-for (const row of document.querySelectorAll('.notebook-list li[data-topic]')) {
-  const nav = row.querySelector('.nb-actions').cloneNode(true);
-  const chapter = document.getElementById(row.dataset.topic);
+for (const chapter of document.querySelectorAll('.lessons section[id]')) {
+  const rows = document.querySelectorAll(`.notebook-list li[data-topic="${chapter.id}"]`);
+  if (!rows.length) continue;
+  const nav = document.createElement('nav');
+  nav.className = 'related-books';
   const label = document.createElement('strong');
-  label.textContent = 'Humble · Notebook';
-  nav.prepend(label);
+  label.textContent = '配套练习 · Humble';
+  nav.append(label);
+  for (const row of rows) nav.append(row.querySelector('.nb-title').cloneNode(true));
   chapter.querySelector('.lesson-goal').after(nav);
 }
 const lessons = [...document.querySelectorAll('[data-lesson]')];

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>读懂 ROS 图与关节反馈 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#rviz">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">机器人与状态 / 22 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　打开本章的模拟器</a><a href="#step-2">02　发现服务和动作</a><a href="#step-3">03　按名称解读一帧消息</a><a href="#step-4">04　关闭本章模拟器</a><a href="#step-5">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/03-graph.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./03-graph.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>03 · 读懂 ROS 图与关节反馈</h1>
+<p>把 RViz 的显示对应到 move_group、控制器和 ROS 服务。学会按名称读取关节，避免把夹爪数据当作手臂角度。</p>
+<p><strong>机器人与状态</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。本章独占模拟器，换章前请运行 lab.stop()。</p>
+<h2 id="step-1">01　打开本章的模拟器</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<p>等待三个控制器就绪。这里使用本机域 167。网页手册里的 RViz 演示使用域 42，二者独立。</p>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="n">robot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="n">robot</span><span class="o">.</span><span class="n">env</span><span class="p">[</span><span class="s2">&quot;ROS_DOMAIN_ID&quot;</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="nb">sorted</span><span class="p">(</span><span class="n">robot</span><span class="o">.</span><span class="n">node</span><span class="o">.</span><span class="n">get_node_names</span><span class="p">())</span></code></pre></div>
+<p>三个控制器都应为 active。一个发布关节状态，另外两个分别驱动臂和夹爪。</p>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">robot</span><span class="o">.</span><span class="n">controllers</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="nb">set</span><span class="p">(</span><span class="n">robot</span><span class="o">.</span><span class="n">controllers</span><span class="p">()</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">==</span> <span class="p">{</span><span class="s2">&quot;active&quot;</span><span class="p">}</span></code></pre></div>
+<h2 id="step-2">02　发现服务和动作</h2>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="n">services</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">robot</span><span class="o">.</span><span class="n">node</span><span class="o">.</span><span class="n">get_service_names_and_types</span><span class="p">())</span></code></pre></div>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">services</span><span class="p">[</span><span class="s2">&quot;/plan_kinematic_path&quot;</span><span class="p">]</span></code></pre></div>
+<p>服务通常一次请求一次响应。轨迹执行需要反馈和最终结果，换到 Action 列表里找。</p>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">rclpy.action</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_action_names_and_types</span></code></pre></div>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">actions</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">get_action_names_and_types</span><span class="p">(</span><span class="n">robot</span><span class="o">.</span><span class="n">node</span><span class="p">))</span></code></pre></div>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">actions</span><span class="p">[</span><span class="s2">&quot;/move_action&quot;</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">actions</span><span class="p">[</span><span class="s2">&quot;/execute_trajectory&quot;</span><span class="p">]</span></code></pre></div>
+<h2 id="step-3">03　按名称解读一帧消息</h2>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">state</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">sample</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">joint_state</span></code></pre></div>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">sample</span><span class="o">.</span><span class="n">name</span></code></pre></div>
+<p>必须把 name 和 position 逐项对应。消息里的排列顺序可以和规划组不同。</p>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">by_name</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">sample</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">sample</span><span class="o">.</span><span class="n">position</span><span class="p">))</span></code></pre></div>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="n">by_name</span><span class="p">[</span><span class="s2">&quot;panda_joint4&quot;</span><span class="p">]</span></code></pre></div>
+<p>提取臂的七个关节。列表从 0 开始计数，所以第 4 轴的索引是 3。</p>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="n">q</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">state</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">q</span></code></pre></div>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">)</span> <span class="o">==</span> <span class="mi">7</span></code></pre></div>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">q</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">==</span> <span class="n">by_name</span><span class="p">[</span><span class="s2">&quot;panda_joint4&quot;</span><span class="p">]</span></code></pre></div>
+<h2 id="step-4">04　关闭本章模拟器</h2>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span></code></pre></div>
+<h2 id="step-5">改一个参数</h2>
+<p>在关闭模拟器后，从已保存的 services 中找出名字含 scene 的服务。</p>
+<p><strong>验收</strong>　能说出查询规划、执行轨迹与读取关节反馈的接口各是哪一个。</p>
+<label class="finish"><input type="checkbox" data-book="03-graph"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./02-model.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./04-fk.html">下一节 →</a></nav>
+</article></main></body></html>

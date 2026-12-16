@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>用滑块读懂速度曲线 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#setup">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">准备与工具 / 17 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　准备交互工具</a><a href="#step-2">02　一次创建一个控件</a><a href="#step-3">03　把图上的点变成可排序数据</a><a href="#step-4">04　自己查看实现</a><a href="#step-5">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/00-workbench.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./00-workbench.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>00 · 用滑块读懂速度曲线</h1>
+<p>给第一关节指定转角和时长。先猜时长减半，峰值速度会怎样变化，再用滑块验证。</p>
+<p><strong>准备与工具</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。</p>
+<h2 id="step-1">01　准备交互工具</h2>
+<p>这一节用五次多项式插值。只画示意曲线，不向机器人发送指令。</p>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">ipywidgets</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ui</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span></code></pre></div>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span></code></pre></div>
+<p>打开交互后端。使用工具栏放大局部，切回普通静态图可运行 %matplotlib inline。</p>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="o">%</span><span class="n">matplotlib</span> <span class="n">widget</span></code></pre></div>
+<h2 id="step-2">02　一次创建一个控件</h2>
+<p>默认转角为 0.35 rad。允许负值，便于观察反向运动。</p>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="n">angle</span> <span class="o">=</span> <span class="n">ui</span><span class="o">.</span><span class="n">FloatSlider</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="mf">0.35</span><span class="p">,</span> <span class="nb">min</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">&quot;转角&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="n">duration</span> <span class="o">=</span> <span class="n">ui</span><span class="o">.</span><span class="n">FloatSlider</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="mf">0.25</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">&quot;秒&quot;</span><span class="p">)</span></code></pre></div>
+<p>这一格将控件与绘图函数绑定。改变时长时，注意曲线的横轴和上方的峰值读数。</p>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">panel</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">preview</span><span class="p">(</span><span class="n">angle</span><span class="p">,</span> <span class="n">duration</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="n">display</span><span class="p">(</span><span class="n">panel</span><span class="p">)</span></code></pre></div>
+<h2 id="step-3">03　把图上的点变成可排序数据</h2>
+<p>以下数据是运行当下的快照。拖动后从 s 这一格重跑即可更新表格。</p>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">s</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">101</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">q</span> <span class="o">=</span> <span class="n">angle</span><span class="o">.</span><span class="n">value</span> <span class="o">*</span> <span class="p">(</span><span class="mi">10</span><span class="o">*</span><span class="n">s</span><span class="o">**</span><span class="mi">3</span> <span class="o">-</span> <span class="mi">15</span><span class="o">*</span><span class="n">s</span><span class="o">**</span><span class="mi">4</span> <span class="o">+</span> <span class="mi">6</span><span class="o">*</span><span class="n">s</span><span class="o">**</span><span class="mi">5</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">dq</span> <span class="o">=</span> <span class="mi">30</span> <span class="o">*</span> <span class="n">angle</span><span class="o">.</span><span class="n">value</span> <span class="o">*</span> <span class="n">s</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">s</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">/</span> <span class="n">duration</span><span class="o">.</span><span class="n">value</span></code></pre></div>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">&quot;t&quot;</span><span class="p">:</span> <span class="n">duration</span><span class="o">.</span><span class="n">value</span><span class="o">*</span><span class="n">s</span><span class="p">,</span> <span class="s2">&quot;q&quot;</span><span class="p">:</span> <span class="n">q</span><span class="p">,</span> <span class="s2">&quot;dq&quot;</span><span class="p">:</span> <span class="n">dq</span><span class="p">})</span></code></pre></div>
+<p>点击 dq 表头排序。默认参数下最大值约为 0.328 rad/s。</p>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">5</span><span class="p">))</span></code></pre></div>
+<p>专用内核里的 %vars 可以筛选变量。其他内核可用 %whos。</p>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="o">%</span><span class="nb">vars</span></code></pre></div>
+<h2 id="step-4">04　自己查看实现</h2>
+<p>在代码单元中输入 np. 试试自动补全。Alt + Shift + F 可按需格式化当前格。</p>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span></code></pre></div>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="nb">print</span><span class="p">(</span><span class="n">inspect</span><span class="o">.</span><span class="n">getsource</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">preview</span><span class="p">))</span></code></pre></div>
+<h2 id="step-5">改一个参数</h2>
+<p>把时长从 2 秒改为 1 秒，保持转角不变。先看读数，再刷新表格检查最大值。</p>
+<p><strong>验收</strong>　转角不变，峰值速度变为原来的两倍。</p>
+<label class="finish"><input type="checkbox" data-book="00-workbench"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="../?ros=humble#notebooks">全部练习</a><a href="./01-kernel.html">下一节 →</a></nav>
+</article></main></body></html>

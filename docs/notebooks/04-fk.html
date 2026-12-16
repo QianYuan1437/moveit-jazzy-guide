@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>正运动学与参考坐标系 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#robot">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">机器人与状态 / 29 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　逐项填写 GetPositionFK</a><a href="#step-2">02　分开检查返回码和位姿</a><a href="#step-3">03　换到法兰坐标系</a><a href="#step-4">04　只改变关节一</a><a href="#step-5">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/04-fk.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./04-fk.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>04 · 正运动学与参考坐标系</h1>
+<p>给 MoveIt 一组关节角，用同一个请求计算法兰和手爪位姿。换一次参考系，观察哪一部分读数改变。</p>
+<p><strong>机器人与状态</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。本章独占模拟器，换章前请运行 lab.stop()。</p>
+<h2 id="step-1">01　逐项填写 GetPositionFK</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.srv</span><span class="w"> </span><span class="kn">import</span> <span class="n">GetPositionFK</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="n">robot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="n">state</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span></code></pre></div>
+<p>先确定输出参考系，再指定输入状态和要观察的链节。</p>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">req</span> <span class="o">=</span> <span class="n">GetPositionFK</span><span class="o">.</span><span class="n">Request</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">frame_id</span> <span class="o">=</span> <span class="s2">&quot;panda_link0&quot;</span></code></pre></div>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">robot_state</span> <span class="o">=</span> <span class="n">state</span></code></pre></div>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">fk_link_names</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;panda_link8&quot;</span><span class="p">,</span> <span class="s2">&quot;panda_hand&quot;</span><span class="p">]</span></code></pre></div>
+<h2 id="step-2">02　分开检查返回码和位姿</h2>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="n">reply</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetPositionFK</span><span class="p">,</span> <span class="s2">&quot;/compute_fk&quot;</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">reply</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span></code></pre></div>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">reply</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span> <span class="o">==</span> <span class="mi">1</span></code></pre></div>
+<p>核对返回的链节顺序后再取第 0、1 项。</p>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">reply</span><span class="o">.</span><span class="n">fk_link_names</span></code></pre></div>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">flange</span> <span class="o">=</span> <span class="n">reply</span><span class="o">.</span><span class="n">pose_stamped</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">hand</span> <span class="o">=</span> <span class="n">reply</span><span class="o">.</span><span class="n">pose_stamped</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">xyz</span><span class="p">(</span><span class="n">hand</span><span class="p">)</span></code></pre></div>
+<p>Panda 手爪与法兰原点可能重合，方向仍有差别。四元数顺序为 x、y、z、w。</p>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">hand</span><span class="o">.</span><span class="n">pose</span><span class="o">.</span><span class="n">orientation</span></code></pre></div>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="n">flange</span><span class="o">.</span><span class="n">pose</span><span class="o">.</span><span class="n">orientation</span></code></pre></div>
+<h2 id="step-3">03　换到法兰坐标系</h2>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">frame_id</span> <span class="o">=</span> <span class="s2">&quot;panda_link8&quot;</span></code></pre></div>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">relative</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="n">GetPositionFK</span><span class="p">,</span> <span class="s2">&quot;/compute_fk&quot;</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">relative</span><span class="o">.</span><span class="n">error_code</span><span class="o">.</span><span class="n">val</span> <span class="o">==</span> <span class="mi">1</span></code></pre></div>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="n">relative</span><span class="o">.</span><span class="n">pose_stamped</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">pose</span></code></pre></div>
+<h2 id="step-4">04　只改变关节一</h2>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span></code></pre></div>
+<div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="n">q</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">state</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="n">q</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+=</span> <span class="mf">0.1</span></code></pre></div>
+<p>用试验角度创建新的状态，保留最初的反馈帧。</p>
+<div class="cell"><span>In [25]</span><pre tabindex="0"><code><span class="n">trial</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [26]</span><pre tabindex="0"><code><span class="n">shifted</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">fk</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">trial</span><span class="p">)</span></code></pre></div>
+<p>单位转换到毫米。这里改变的是消息副本，控制器没有收到执行请求。</p>
+<div class="cell"><span>In [27]</span><pre tabindex="0"><code><span class="mi">1000</span> <span class="o">*</span> <span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">xyz</span><span class="p">(</span><span class="n">shifted</span><span class="p">)</span> <span class="o">-</span> <span class="n">lab</span><span class="o">.</span><span class="n">xyz</span><span class="p">(</span><span class="n">hand</span><span class="p">))</span></code></pre></div>
+<div class="cell"><span>In [28]</span><pre tabindex="0"><code><span class="n">np</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_allclose</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()),</span> <span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">state</span><span class="p">))</span></code></pre></div>
+<div class="cell"><span>In [29]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span></code></pre></div>
+<h2 id="step-5">改一个参数</h2>
+<p>把增量改为 −0.1 rad，对照末端位移的方向和长度。</p>
+<p><strong>验收</strong>　能区分给定状态的计算结果和当前模拟反馈，并说明为什么读位姿要带参考系。</p>
+<label class="finish"><input type="checkbox" data-book="04-fk"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./03-graph.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./05-ik.html">下一节 →</a></nav>
+</article></main></body></html>

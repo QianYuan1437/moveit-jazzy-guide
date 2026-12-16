@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>编译与追踪 MoveGroupInterface · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#source">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">验证与综合 / 28 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　定位源码和依赖</a><a href="#step-2">02　编译当前目录下的包</a><a href="#step-3">03　复用同一个客户端测试三条分支</a><a href="#step-4">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/14-cpp-build.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./14-cpp-build.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>14 · 编译与追踪 MoveGroupInterface</h1>
+<p>从 CMake 到控制台，验证 C++ 节点实际来自哪一层。再用相同客户端复现仅规划、执行和越限拒绝。</p>
+<p><strong>验证与综合</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。本章独占模拟器，换章前请运行 lab.stop()。</p>
+<h2 id="step-1">01　定位源码和依赖</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="n">project</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">ROOT</span> <span class="o">/</span> <span class="s2">&quot;src&quot;</span> <span class="o">/</span> <span class="s2">&quot;jazzy_panda_lab&quot;</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="p">(</span><span class="n">project</span> <span class="o">/</span> <span class="s2">&quot;package.xml&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span></code></pre></div>
+<p>查找构建所需的 CMake 依赖。</p>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="n">cmake</span> <span class="o">=</span> <span class="p">(</span><span class="n">project</span> <span class="o">/</span> <span class="s2">&quot;CMakeLists.txt&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="p">[</span><span class="n">line</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">cmake</span> <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;find_package&quot;</span><span class="p">)]</span></code></pre></div>
+<p>在完整源码中找出设置目标、调用规划和提交执行的位置。</p>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="n">source</span> <span class="o">=</span> <span class="p">(</span><span class="n">project</span> <span class="o">/</span> <span class="s2">&quot;src&quot;</span> <span class="o">/</span> <span class="s2">&quot;plan_panda.cpp&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="p">[</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">source</span> <span class="k">if</span> <span class="s2">&quot;arm.&quot;</span> <span class="ow">in</span> <span class="n">line</span><span class="p">]</span></code></pre></div>
+<h2 id="step-2">02　编译当前目录下的包</h2>
+<p>构建函数只给子进程加载系统 ROS 和 Ubuntu Python，首次编译可能需要数分钟。</p>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span></code></pre></div>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="nb">print</span><span class="p">(</span><span class="n">inspect</span><span class="o">.</span><span class="n">getsource</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">build_cpp</span><span class="p">))</span></code></pre></div>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">build_cpp</span><span class="p">()</span></code></pre></div>
+<p>若前缀仍指向旧目录，重启内核，确认启动脚本加载了本目录的 install/local_setup.bash。</p>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">prefix</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">share</span><span class="p">(</span><span class="s2">&quot;jazzy_panda_lab&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">prefix</span></code></pre></div>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">prefix</span><span class="o">.</span><span class="n">is_relative_to</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">ROOT</span> <span class="o">/</span> <span class="s2">&quot;install&quot;</span><span class="p">)</span></code></pre></div>
+<h2 id="step-3">03　复用同一个客户端测试三条分支</h2>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">robot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">q0</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">())[</span><span class="mi">0</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">robot</span><span class="o">.</span><span class="n">run_cpp</span><span class="p">(</span><span class="mf">0.15</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="n">q1</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">())[</span><span class="mi">0</span><span class="p">]</span></code></pre></div>
+<p>第二次显式允许模拟执行。对比前后读数。</p>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="n">robot</span><span class="o">.</span><span class="n">run_cpp</span><span class="p">(</span><span class="mf">0.15</span><span class="p">,</span> <span class="n">execute</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">q2</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">())[</span><span class="mi">0</span><span class="p">]</span></code></pre></div>
+<p>越限在目标设置阶段被拒绝。最后一次调用保持 execute 默认关闭。</p>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="n">rejected</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">run_cpp</span><span class="p">(</span><span class="mf">5.0</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="n">rejected</span></code></pre></div>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="n">q3</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">())[</span><span class="mi">0</span><span class="p">]</span></code></pre></div>
+<p>保留四次反馈后关闭模拟器。先预测哪两个读数应当一致。</p>
+<div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="p">[</span><span class="n">q0</span><span class="p">,</span> <span class="n">q1</span><span class="p">,</span> <span class="n">q2</span><span class="p">,</span> <span class="n">q3</span><span class="p">]</span></code></pre></div>
+<p>逐条核对预览、执行和越限三种情况下的状态变化。</p>
+<div class="cell"><span>In [25]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">q1</span> <span class="o">-</span> <span class="n">q0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-4</span></code></pre></div>
+<div class="cell"><span>In [26]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">q2</span> <span class="o">-</span> <span class="n">q1</span> <span class="o">-</span> <span class="mf">0.15</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.002</span></code></pre></div>
+<div class="cell"><span>In [27]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="s2">&quot;Target exceeds&quot;</span> <span class="ow">in</span> <span class="n">rejected</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [28]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">q3</span> <span class="o">-</span> <span class="n">q2</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-4</span></code></pre></div>
+<h2 id="step-4">改一个参数</h2>
+<p>对照第 12 章 Action 的反馈，在 C++ 源文件中定位触发越限拒绝的判断条件。</p>
+<p><strong>验收</strong>　能区分构建工具、工作区覆盖顺序和运行时规划失败三个层次。</p>
+<label class="finish"><input type="checkbox" data-book="14-cpp-build"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./13-timing.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./15-jacobian.html">下一节 →</a></nav>
+</article></main></body></html>

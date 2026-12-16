@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>从 FK 推导平移雅可比 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#robot">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">验证与综合 / 26 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　建立线性化基准</a><a href="#step-2">02　分别沿七个坐标方向扰动</a><a href="#step-3">03　用中心差分近似偏导</a><a href="#step-4">04　和实际 FK 对照</a><a href="#step-5">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/15-jacobian.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./15-jacobian.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>15 · 从 FK 推导平移雅可比</h1>
+<p>依次微扰七个关节，用正运动学差分构造 3×7 平移雅可比，并预测一次小关节运动。</p>
+<p><strong>验证与综合</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。本章独占模拟器，换章前请运行 lab.stop()。</p>
+<h2 id="step-1">01　建立线性化基准</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="n">robot</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">start</span><span class="p">()</span></code></pre></div>
+<p>记录零阶项，也就是扰动前的关节角和手爪位置。</p>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="n">start</span> <span class="o">=</span> <span class="n">robot</span><span class="o">.</span><span class="n">state</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">positions</span><span class="p">(</span><span class="n">start</span><span class="p">))</span></code></pre></div>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="n">p</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">xyz</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">fk</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">start</span><span class="p">))</span></code></pre></div>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="n">p</span></code></pre></div>
+<h2 id="step-2">02　分别沿七个坐标方向扰动</h2>
+<p>单位矩阵的每一行只改变一个关节。差分步长以 rad 为单位。</p>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">eps</span> <span class="o">=</span> <span class="mf">0.0001</span></code></pre></div>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="n">steps</span> <span class="o">=</span> <span class="n">eps</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">steps</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span></code></pre></div>
+<p>一侧加上微扰，另一侧减去同样的量。两组各有七份状态。</p>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">plus</span> <span class="o">=</span> <span class="p">[</span><span class="n">lab</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">q</span> <span class="o">+</span> <span class="n">h</span><span class="p">)</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">steps</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">minus</span> <span class="o">=</span> <span class="p">[</span><span class="n">lab</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">q</span> <span class="o">-</span> <span class="n">h</span><span class="p">)</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">steps</span><span class="p">]</span></code></pre></div>
+<p>分别求出两侧的末端位置，一共调用十四次 FK。</p>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">p_plus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">lab</span><span class="o">.</span><span class="n">xyz</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">fk</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">s</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">plus</span><span class="p">])</span></code></pre></div>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="n">p_minus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">lab</span><span class="o">.</span><span class="n">xyz</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">fk</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">s</span><span class="p">))</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">minus</span><span class="p">])</span></code></pre></div>
+<h2 id="step-3">03　用中心差分近似偏导</h2>
+<p>每一列描述对应关节对手爪原点速度的贡献。这里只包含平移，不包含角速度。</p>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">J</span> <span class="o">=</span> <span class="p">(</span><span class="n">p_plus</span> <span class="o">-</span> <span class="n">p_minus</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">eps</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">J</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">J</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">7</span><span class="p">)</span></code></pre></div>
+<p>奇异值越小，对应方向上的平移能力越弱。这个指标只针对当前位置和选定参考点。</p>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">svd</span><span class="p">(</span><span class="n">J</span><span class="p">,</span> <span class="n">compute_uv</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span></code></pre></div>
+<h2 id="step-4">04　和实际 FK 对照</h2>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">dq</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.01</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.01</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span></code></pre></div>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="n">prediction</span> <span class="o">=</span> <span class="n">p</span> <span class="o">+</span> <span class="n">J</span> <span class="o">@</span> <span class="n">dq</span></code></pre></div>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="n">trial</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">q</span> <span class="o">+</span> <span class="n">dq</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="n">actual</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">xyz</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">fk</span><span class="p">(</span><span class="n">robot</span><span class="p">,</span> <span class="n">trial</span><span class="p">))</span></code></pre></div>
+<p>服务调用结束。把三维预测残差换算为毫米，检验小扰动近似。</p>
+<div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="n">error_mm</span> <span class="o">=</span> <span class="mi">1000</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">prediction</span> <span class="o">-</span> <span class="n">actual</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [25]</span><pre tabindex="0"><code><span class="n">error_mm</span></code></pre></div>
+<div class="cell"><span>In [26]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">error_mm</span> <span class="o">&lt;</span> <span class="mf">0.5</span></code></pre></div>
+<h2 id="step-5">改一个参数</h2>
+<p>把 dq 减半，再比较误差。检查第七列为什么很小，并想想偏移参考点后会怎样。</p>
+<p><strong>验收</strong>　能说明雅可比是局部近似，并区分平移雅可比和完整的空间雅可比。</p>
+<label class="finish"><input type="checkbox" data-book="15-jacobian"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./14-cpp-build.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./16-crosscheck.html">下一节 →</a></nav>
+</article></main></body></html>

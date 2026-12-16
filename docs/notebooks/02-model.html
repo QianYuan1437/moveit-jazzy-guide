@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>沿着 URDF 找到规划组 · MoveIt 2 Notebook</title>
+<script src="../theme.js"></script>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./notebook.css">
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<header class="bar">
+<a class="brand" href="../?ros=humble#notebooks"><span class="brand-icon">M</span> 练习目录</a>
+<nav><a href="../?ros=humble#robot">手册原理</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="切换深色模式"><span></span></button></nav>
+</header>
+<main class="reader">
+<aside class="steps">
+<p class="eyebrow">机器人与状态 / 24 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　URDF 描述了什么</a><a href="#step-2">02　SRDF 怎样选择七个关节</a><a href="#step-3">03　谁求逆解，谁接收轨迹</a><a href="#step-4">改一个参数</a></nav>
+<a class="run" href="http://127.0.0.1:8888/lab/tree/02-model.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
+<a href="./02-model.ipynb" download>下载 .ipynb</a>
+<a href="./study.py">查看辅助函数</a>
+</aside>
+<article>
+<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<h1>02 · 沿着 URDF 找到规划组</h1>
+<p>从一根关节的旋转轴和限位出发，查出规划组、命名姿态、逆解器和控制器之间的对应关系。</p>
+<p><strong>机器人与状态</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。</p>
+<h2 id="step-1">01　URDF 描述了什么</h2>
+<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
+<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">xml.etree.ElementTree</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ET</span></code></pre></div>
+<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="n">urdf</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">urdf</span><span class="p">()</span></code></pre></div>
+<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="n">joint</span> <span class="o">=</span> <span class="n">urdf</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">&quot;joint[@name=&#39;panda_joint4&#39;]&quot;</span><span class="p">)</span></code></pre></div>
+<p>axis 在关节坐标系下表达。limit 中转动关节的位置单位是弧度。</p>
+<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">joint</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">&quot;axis&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">attrib</span></code></pre></div>
+<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="n">joint</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">&quot;limit&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">attrib</span></code></pre></div>
+<h2 id="step-2">02　SRDF 怎样选择七个关节</h2>
+<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="n">srdf</span> <span class="o">=</span> <span class="n">ET</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">&quot;panda.srdf&quot;</span><span class="p">))</span></code></pre></div>
+<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">group</span> <span class="o">=</span> <span class="n">srdf</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">&quot;group[@name=&#39;panda_arm&#39;]&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="n">group</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">&quot;chain&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">attrib</span></code></pre></div>
+<p>对照 Setup Assistant 的 Named Poses。ready 中的值不包含夹爪。</p>
+<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">srdf</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="s2">&quot;group_state[@group=&#39;panda_arm&#39;]&quot;</span><span class="p">)]</span></code></pre></div>
+<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">ready</span> <span class="o">=</span> <span class="n">srdf</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">&quot;group_state[@name=&#39;ready&#39;]&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="n">angles</span> <span class="o">=</span> <span class="p">{</span><span class="n">j</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;name&quot;</span><span class="p">):</span> <span class="nb">float</span><span class="p">(</span><span class="n">j</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;value&quot;</span><span class="p">))</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">ready</span><span class="p">}</span></code></pre></div>
+<p>把关节和值配成字典后，先看第 4 轴，再核对是否恰好七个名字。</p>
+<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">angles</span></code></pre></div>
+<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="nb">set</span><span class="p">(</span><span class="n">angles</span><span class="p">)</span> <span class="o">==</span> <span class="nb">set</span><span class="p">(</span><span class="n">lab</span><span class="o">.</span><span class="n">JOINTS</span><span class="p">)</span></code></pre></div>
+<h2 id="step-3">03　谁求逆解，谁接收轨迹</h2>
+<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">kin</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">read_yaml</span><span class="p">(</span><span class="s2">&quot;kinematics.yaml&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">kin</span><span class="p">[</span><span class="s2">&quot;panda_arm&quot;</span><span class="p">][</span><span class="s2">&quot;kinematics_solver&quot;</span><span class="p">]</span></code></pre></div>
+<p>检查 MoveIt 要向哪个控制器发送轨迹。</p>
+<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="n">manager</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">read_yaml</span><span class="p">(</span><span class="s2">&quot;gripper_moveit_controllers.yaml&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="n">arm</span> <span class="o">=</span> <span class="s2">&quot;panda_arm_controller&quot;</span></code></pre></div>
+<div class="cell"><span>In [19]</span><pre tabindex="0"><code><span class="n">client</span> <span class="o">=</span> <span class="n">manager</span><span class="p">[</span><span class="s2">&quot;moveit_simple_controller_manager&quot;</span><span class="p">][</span><span class="n">arm</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [20]</span><pre tabindex="0"><code><span class="n">client</span><span class="p">[</span><span class="s2">&quot;action_ns&quot;</span><span class="p">]</span></code></pre></div>
+<p>再从 ros2_control 反向查表。名称与顺序都一致，才能逐列比较。</p>
+<div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="n">control</span> <span class="o">=</span> <span class="n">lab</span><span class="o">.</span><span class="n">read_yaml</span><span class="p">(</span><span class="s2">&quot;ros2_controllers.yaml&quot;</span><span class="p">)</span></code></pre></div>
+<div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="n">names</span> <span class="o">=</span> <span class="n">control</span><span class="p">[</span><span class="n">arm</span><span class="p">][</span><span class="s2">&quot;ros__parameters&quot;</span><span class="p">][</span><span class="s2">&quot;joints&quot;</span><span class="p">]</span></code></pre></div>
+<div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">client</span><span class="p">[</span><span class="s2">&quot;joints&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">names</span> <span class="o">==</span> <span class="n">lab</span><span class="o">.</span><span class="n">JOINTS</span></code></pre></div>
+<p>删除副本中的最后一个关节，找出差异。磁盘配置不会改变。</p>
+<div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="nb">set</span><span class="p">(</span><span class="n">angles</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">names</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span></code></pre></div>
+<h2 id="step-4">改一个参数</h2>
+<p>检查第 4 关节在 ready 中的数值是否处于 URDF 硬限位内，再调换两个关节的列表顺序。</p>
+<p><strong>验收</strong>　能解释集合比较为什么发现不了顺序变化，以及顺序变化为什么会影响按列读取的数据。</p>
+<label class="finish"><input type="checkbox" data-book="02-model"> 已完成本节实验与自测</label>
+<nav class="chapter-nav"><a href="./01-kernel.html">← 上一节</a><a href="../?ros=humble#notebooks">全部练习</a><a href="./03-graph.html">下一节 →</a></nav>
+</article></main></body></html>
