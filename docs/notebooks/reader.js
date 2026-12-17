@@ -1,4 +1,17 @@
 (() => {
+  // Open the requested lab directly, keeping the rest of the chapter in reading mode.
+  function openPractice() {
+    if (new URLSearchParams(location.search).get('practice') !== 'plan') return;
+    const frame = document.getElementById(location.hash.slice(1))?.querySelector('iframe');
+    if (frame) {
+      const url = new URL(frame.src);
+      if (url.searchParams.get('practice') === 'plan') return;
+      url.searchParams.set('practice', 'plan');
+      frame.src = url.href;
+    }
+  }
+  openPractice();
+  window.addEventListener('hashchange', openPractice);
   const key = 'moveit-workshop-v3';
   const boxes = [...document.querySelectorAll('[data-book]')];
   let completed = new Set();

@@ -19,6 +19,7 @@ export default {
     };
     const send = (kind,data) => port?.postMessage({kind,data});
     const report = () => send('report',model.get('report'));
+    const route = () => send('route',model.get('route'));
     const command = () => {
       const q = model.get('command');
       if (!port || !q?.length) return;
@@ -38,6 +39,10 @@ export default {
       const channel = new MessageChannel();
       port = channel.port1;
       port.onmessage = ({data}) => {
+        if (data.kind === 'query' && model.get('query') !== undefined) {
+          model.set('query',data.data);
+          model.save_changes();
+        }
         if (data.kind === 'state') {
           pending = data.data;
           clearTimeout(timer);
@@ -51,7 +56,7 @@ export default {
       command();
       report();
     };
-    const events = {report,command,curve,state:mirror};
+    const events = {report,command,curve,route,state:mirror};
     Object.entries(events).forEach(([name,fn])=>model.on('change:'+name,fn));
     frame.src = url;
     el.replaceChildren(frame);

@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>panda_replan</name>
+  <version>0.1.0</version>
+  <description>Isolated planning and collision queries for the MoveIt notebook lab</description>
+  <maintainer email="91074959+QianYuan1437@users.noreply.github.com">MoveIt Jazzy Guide</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>ament_index_cpp</depend>
+  <depend>moveit_core</depend>
+  <depend>moveit_ros_planning</depend>
+  <depend>libjsoncpp-dev</depend>
+  <exec_depend>moveit_planners_ompl</exec_depend>
+  <exec_depend>moveit_kinematics</exec_depend>
+  <exec_depend>moveit_resources_panda_description</exec_depend>
+  <exec_depend>moveit_resources_panda_moveit_config</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

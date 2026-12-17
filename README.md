@@ -10,7 +10,7 @@
 
 ## Notebook
 
-[18 节逐行练习](https://qianyuan1437.github.io/moveit-jazzy-guide/?ros=humble#notebooks)与七章阅读手册互相链接。全套 2,725 个代码格，每格一行命令。每行前有独立的中文讲解，解释调用来源、参数、单位和预期结果。网页预览默认展开答案，勾选「先自己预测」后可逐格揭晓。在本机用 Shift + Enter 运行，核对实际输出后再做章末实验。GitHub Pages 提供只读网页与下载，本机 JupyterLab 负责运行和保存。Notebook 目前针对 Ubuntu 22.04、ROS 2 Humble 和 Python 3.10。
+[18 节逐行练习](https://qianyuan1437.github.io/moveit-jazzy-guide/?ros=humble#notebooks)与七章阅读手册互相链接。全套 3,000 个代码格，每格一行命令。每行前有独立的中文讲解，解释调用来源、参数、单位和预期结果。网页预览默认展开答案，勾选「先自己预测」后可逐格揭晓。在本机用 Shift + Enter 运行，核对实际输出后再做章末实验。GitHub Pages 提供只读网页与下载，本机 JupyterLab 负责运行和保存。Notebook 目前针对 Ubuntu 22.04、ROS 2 Humble 和 Python 3.10。
 
 | 阶段 | 实践目标 |
 | --- | --- |
@@ -22,7 +22,7 @@
 
 **已经配置本机环境**时，使用 `bash ~/MoveIt/start.sh` 启动。服务正在运行时可用 `jupyter server list` 查看登录地址。先在浏览器登录，再从章节选择「本机运行」。请勿分享带令牌的链接。
 
-**在新电脑上配置**时，先按第一章准备 Humble、Panda 演示包、控制器、colcon 和 C++ 构建工具。激活已有的 Python 3.10 Conda 环境，在仓库根目录运行以下命令。以下示例假定新目录 `~/MoveIt` 尚不存在。
+**在新电脑上配置**时，先按第一章准备 Humble、Panda 演示包、控制器、colcon 和 C++ 构建工具。自动避障需要 libjsoncpp-dev、ros-humble-moveit-planners-ompl 和 ros-humble-moveit-kinematics。激活已有的 Python 3.10 Conda 环境，在仓库根目录运行以下命令。以下示例假定新目录 `~/MoveIt` 尚不存在。
 
 ```bash
 source /opt/ros/humble/setup.bash
@@ -30,9 +30,9 @@ python -m pip install 'notebook>=7,<8' ipykernel numpy scipy matplotlib pandas m
 python -m ipykernel install --sys-prefix --name moveit-mujoco --display-name 'Python (mujoco + MoveIt)'
 mkdir -p ~/MoveIt/src
 cp -n docs/notebooks/*.ipynb docs/notebooks/panda-view.html docs/notebooks/panda-live.js ~/MoveIt/
-cp -rn docs/examples/jazzy_panda_lab ~/MoveIt/src/
+cp -rn docs/examples/jazzy_panda_lab docs/examples/panda_replan ~/MoveIt/src/
 cd ~/MoveIt
-colcon build --symlink-install --packages-select jazzy_panda_lab --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3
+colcon build --symlink-install --packages-select jazzy_panda_lab panda_replan --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3
 ```
 
 在同一环境下，每次从 Ubuntu 终端启动服务前加载这两层 ROS 环境。使用 `jupyter notebook` 打印的本机链接登录。
@@ -53,9 +53,24 @@ python -m notebook --no-browser --ip=127.0.0.1 --port=8888 --ServerApp.port_retr
 - 在三维图上方点「联动练习」，拖动七个关节可查看手爪位置和四元数。拖动 X、Y、Z 时，系统保持朝向，用 LM 迭代求几何逆解。橙色为目标，蓝色为当前手爪。未收敛时保留上一次的姿态。点「章节实验」返回原数据。
 - 本机从第一格运行到控件出现，之后无需重跑。第 00 章的两只滑块还会更新回放曲线。第 04、05 章请先进入联动练习，完成观察后再释放 ROS 资源。服务可用时，Python 同时调用 MoveIt 正解和带碰撞检查的逆解，状态栏会显示 MoveIt 的返回值。第 16 章用 MuJoCo 重新计算手爪位置。
 - 例如第 04 章可以读取 `live_frames.state['q']`、`live_frames.state['xyz']`、`live_frames.state['ik']` 和 `live_frames.report`。尝试在新格中运行 `live_frames.command = [0.3, -0.785, 0, -2.356, 0, 1.571, 0.785]`，让 Python 驱动滑块。角度用弧度，位置用米，画面用毫米。每个视图有独立的控件名，写在对应的显示格中。
-- 网页在浏览器计算几何解。本机控件会在滑动时合并连续事件，松手后保留最终值。状态栏显示「Python 已同步」后再读变量。控件不会改写原始反馈、自动重做规划或发送运动指令。原有代码格中的表格与打印值仍保留执行时的结果。
+- 网页在浏览器计算几何解。本机控件会在滑动时合并连续事件，松手后保留最终值。状态栏显示「Python 已同步」后再读变量。「联动练习」不会改写原始反馈或触发路径规划。请切换到「自动避障」使用独立场景规划。原有代码格中的表格与打印值仍保留执行时的结果。
 - 有规划轨迹时，前后按钮跳到采样点，播放按返回时间在相邻关节位置之间做线性插值。两端构型之间的示意过渡不包含规划或碰撞检验。实际状态以本章的反馈和校验结果为准。
 - 单独下载 Notebook 时，将 [panda-view.html](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/panda-view.html) 和 [panda-live.js](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/panda-live.js) 一起保存到课程目录，并将该目录作为 Jupyter 服务根目录。全部章节共用这两个文件。浏览器无法使用 WebGL 2 时显示三维骨架。
+
+### 拖动目标，自动避障
+
+[直接试用第 17 章](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/17-detour.html?practice=plan#scene-detour)。第 06–13、16、17 章共 15 个视图提供「自动避障」。在 Jupyter 里运行到对应的控件即可。请使用最新的 Notebook、panda-view.html 和 panda-live.js。
+
+1. 拖动蓝色圆点设定固定朝向的手爪目标，拖动橙色方块移动障碍物。通过 XY、XZ 或 YZ 平面控制拖动方向，也可以直接调整毫米滑块和盒子边长。
+2. 点击「阻挡直连」再点「接触姿态」。直连是七关节角的线性插值，红色虚线表示其手爪路径受阻。绿色曲线表示规划得到的手爪路径。碰撞检查覆盖机器人各连杆，手爪路径与盒子错开也可能发生接触。
+3. 点击「挡住目标」检查失败状态。再点「移开盒子」，拖动回放条比较结果。「本章终点」可载入原轨迹的末端位姿。默认实验从本章起点转动 J1，使用一个独立方盒，保持规划目标朝向，不继承原实验的附着物和约束。
+4. 在第 17 章的第二个视图，可读 `live_detour.query` 和 `live_detour.route`。比较两个字典的 `id` 确认同一次请求，检查 `status` 后再读取 `q` 和 `t`。拖动过程中会合并请求并丢弃旧结果。失败时清除回放。
+
+**本机**使用独立的 [C++ 规划器](docs/examples/panda_replan/src/scene_planner.cpp)，通过标准输入输出与内核通信。第一次使用时加载 Panda，后续复用模型，每次重建规划场景。KDL 计算逆解，MoveIt 检查起点、目标和关节直连，OMPL RRTConnect 搜索路径。时间参数化后逐段插入采样点复核。若发现遗漏的碰撞，丢弃候选并重新采样，最多三次。程序只返回数据，不连接控制器。内核退出时子进程随管道关闭而退出。
+
+**网页**在浏览器中直接规划，以连杆中心线和扩大的盒子近似碰撞，仅作教学展示，忽略自碰撞。浏览器和本机都只作离散检查，不保证采样点之间连续无碰撞。请勿将回放结果直接用于真机。
+
+在仓库根目录执行 `python scripts/test_replan.py` 可以复测同一进程内的连续场景切换。先加载 ROS 和工作区环境，若安装路径不同，可将 scene_planner 的完整路径作为第一个参数传入。
 
 ### 第一次运行时怎样看结果
 

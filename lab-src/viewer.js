@@ -4,6 +4,7 @@ import { Kinematics } from './upstream/kinematics.ts';
 import spec from '../docs/lab/models/panda/robot.json';
 import lessons from './lessons.json';
 import {interactive} from './live.js';
+import {replanning} from './replan.js';
 
 const $ = id => document.getElementById(id);
 const buttons = selector => [...document.querySelectorAll(selector)];
@@ -218,7 +219,7 @@ async function main(){
     cross:['逐点核对','末点错序'],detour:['原路径','三段绕行']
   }[m]||[];
   const initial=m==='detour'||m==='action'||m==='payload'?1:0;
-  let choice=initial, joint=m==='model'?3:0, qLocal=[...(d.q||ready)];
+  let choice=initial, joint=m==='model'?3:0, qLocal=[...(d.q||ready)],replan;
   let clock=0, playing=false, last=0, pending=false, cam='';
   const trackIndex=()=>tracks.length>1?choice:0;
   const current=()=>tracks[trackIndex()];
@@ -231,9 +232,10 @@ async function main(){
   }
   function view(name){
     cam=name;
-    const close=kin.fk(live.active?live.q:angles()).p;
-    const target=name==='detail'?centre:name==='close'?close:name==='fit'?[.15,0,far[2]/2]:[.13,0,.44];
-    const dir={top:[0,-.0001,1],side:[1,0,0],fit:[1,-2,.25],detail:[1,-.26,.42]}[name]||[1.45,-1.9,1.05];
+    const close=replan?.active?replan.hand:kin.fk(live.active?live.q:angles()).p;
+    const planning=replan?.active;
+    const target=name==='detail'?centre:name==='close'?close:name==='fit'?[.15,0,far[2]/2]:planning?[.13,.08,.43]:[.13,0,.44];
+    const dir={top:[0,-.0001,1],side:[1,0,0],fit:[1,-2,.25],detail:[1,-.26,.42]}[name]||(planning?[1.7,.85,1.5]:[1.45,-1.9,1.05]);
     const dist=name==='detail'?span*2.23:name==='close'?.62:name==='fit'?far[2]*1.9:name==='top'?2.18:2.05;
     controls.minDistance=name==='detail'?.016:.08;
     if(name==='detail')$('trail').checked=true;
@@ -301,6 +303,7 @@ async function main(){
     last=performance.now();playing=true;$('play').textContent='Ⅱ 暂停';request();
   };
   $('reset').onclick=()=>{
+    if(replan?.active){replan.reset();view('home');return;}
     live.reset();
     stop();choice=initial;clock=0;joint=m==='model'?3:0;qLocal=[...(d.q||ready)];
     buttons('input[type=checkbox]').forEach(el=>el.checked=el.id!=='xray');
@@ -357,6 +360,7 @@ async function main(){
   }
   function draw(now){
     pending=false;
+    if(replan?.active){replan.draw(now);$('space').dataset.ready='true';return;}
     if(live.active){
       const f=kin.frames(live.q);
       renderRobot(f,null);
@@ -510,8 +514,10 @@ async function main(){
   }
   const live=interactive({
     kin,angles,request,sample:d.sample,
+    onRoute:r=>replan?.receive(r),
     limits:d.limits||spec.lower.map((v,i)=>[v,spec.upper[i]]),
     enter(){
+      replan?.close();
       stop();$('eye').textContent='自由构型';
       view('home');
     },
@@ -534,6 +540,15 @@ async function main(){
       request();
     }
   });
+  if(lesson.planning){
+    replan=replanning({
+      kin,start:tracks[0]?.q[0]||d.q||ready,chapter:d.goal||tracks[0]?.q.at(-1),
+      preview:!!d.sample,camera,controls,canvas:glass,project,request,
+      send:s=>live.query(s),sample,renderRobot,stroke,dot,drawBox,
+      enter(){live.reset();stop();view('home');},
+      leave(){$('lessonTab').setAttribute('aria-pressed','true');view('home');}
+    });
+  }
   try {await setup();} catch {renderer=null;}
   $('load').hidden=true;
   if(!renderer)$('source').textContent+=' · 骨架';
@@ -551,5 +566,7 @@ async function main(){
   resize();
   new ResizeObserver(resize).observe($('space'));
   view(m==='far'?'fit':'home');
+  if(d.sample&&replan&&new URLSearchParams(location.search).get('practice')==='plan')
+    $('planTab').click();
 }
 main().catch(e=>{$('load').hidden=false;$('load').textContent='数据读取失败，请重新运行本节。';console.error(e);});

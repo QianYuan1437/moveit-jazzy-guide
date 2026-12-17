@@ -96,6 +96,8 @@ def render(index, path, book):
                 name = escape(lesson["title"])
                 payload = quote(json.dumps(dict(sample, sample=True), separators=(",", ":")), safe="")
                 jumps.append(f'<a href="#scene-{mode}">{name}</a>')
+                if lesson.get('planning') and len(jumps) == 1:
+                    jumps.append(f'<a href="?practice=plan#scene-{mode}">拖动目标与障碍物</a>')
                 body.append(
                     f'<section class="scene" id="scene-{mode}">'
                     f'<iframe loading="lazy" sandbox="allow-scripts" title="{name}" '

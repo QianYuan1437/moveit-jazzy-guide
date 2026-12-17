@@ -28,7 +28,7 @@ function sliders(id,labels,ranges,step,callback) {
   });
 }
 
-export function interactive({kin,limits,enter,exit,angles,request,curve,sample}) {
+export function interactive({kin,limits,enter,exit,angles,request,curve,sample,onRoute}) {
   let free=false,q,anchor,goal,solved,offset,selected=0,port,key,seq=0,last='',latest='',mirror=false;
   function connect(event){
     if(sample||event.source!==parent||parent===window||event.data?.kind!=='panda-connect'||!event.ports[0])return;
@@ -37,6 +37,7 @@ export function interactive({kin,limits,enter,exit,angles,request,curve,sample})
     port=event.ports[0];
     port.onmessage=({data})=>{
       const v=data.data;
+      if(data.kind==='route')onRoute(v);
       if(data.kind==='report'&&v?.id&&v.id.startsWith(key+':')){
         if(v.id!==latest)return;
         $('connection').textContent='Python 已同步';
@@ -131,6 +132,11 @@ export function interactive({kin,limits,enter,exit,angles,request,curve,sample})
     port.postMessage({kind:'state',data:state});
   }
   return {get active(){return free;},get q(){return q;},get joint(){return selected;},
+    query(data){
+      if(!port)return false;
+      port.postMessage({kind:'query',data});
+      return true;
+    },
     get goal(){return goal;},get ok(){return solved?.converged;},update,
     reset(){if(free)toggle(false);}};
 }

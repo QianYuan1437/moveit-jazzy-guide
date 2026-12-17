@@ -108,12 +108,59 @@ main:not(.free) #livePanel{display:none}
  #math{font-size:11px}#math strong{font-size:11px}
  #math output{line-height:1.35}#fkOrient{display:none!important}
 }
+main:not(.planning) :is(#routePanel,#routeDeck,.dragHandle){display:none}
+main.planning :is(#lesson,#math,footer,.buttons,#eye,#hint,[data-cam=detail],[data-cam=fit]){display:none}
+main.planning #board{grid-template-columns:minmax(0,1fr) 258px}
+#routePanel{gap:10px}
+#routePanel .opt button{font-size:12px}
+#routePanel input[type=range]{height:22px}
+#routePanel .sliderRow output{font-size:12px}
+#routePanel [data-box] output{color:#a74e00}
+#routePanel [data-box] input{accent-color:#c35c0f}
+#routePanel p{font-size:12px;color:var(--gray);margin:0}
+#routePanel label{font-size:12px}
+#routePanel #sizeRow label{grid-template-columns:30px minmax(36px,1fr) 42px}
+#routePanel select{padding:2px 6px}
+.dragHandle{position:absolute;transform:translate(-50%,-50%);touch-action:none;cursor:move;border:2px solid white;border-radius:50%;background:#1963d9;color:white;width:27px;height:27px;font-weight:700;padding:0;box-shadow:0 1px 5px #132f5a77;line-height:1;user-select:none}
+.dragHandle:hover{color:white;background:#16448d;outline:3px solid #4799ff55}
+#blockHandle{background:#c05a08;border-radius:6px}
+#routeDeck{padding:10px 14px;border-top:1px solid var(--line);display:grid;gap:7px;font-size:12px}
+#routeDeck .row{flex-wrap:wrap;gap:6px}
+#routeDeck #scan{flex:1;min-width:80px}
+#routeDeck button{font-size:12px}
+#routeRun:enabled{background:var(--blue);color:white}
+#outcome{font-weight:700;font-size:14px;color:#04745a}
+#routeDeck[data-state=bad] #outcome{color:#ba360e}
+#routeDeck[data-state=wait] #outcome{color:var(--gray)}
+#engine{color:#124d91;font-weight:bold;background:#e8f2ff;border-radius:4px;padding:3px 5px}
+#routeInfo{font-size:12px;color:#455e75;min-height:18px}
+#routeDeck .muted{color:var(--gray)}
+#routeClock{font:12px monospace}
+@media(max-width:820px){
+ main.planning #board{grid-template-columns:minmax(0,1fr) 216px}
+ main:has(#planTab:not([hidden])) header .badge{display:none}
+}
+@media(max-width:570px){
+ #routePanel{display:grid;grid-template-columns:1fr 1fr;gap:4px 9px;max-height:224px}
+ #routePanel p,#routePanel .long{display:none}
+ #routePanel .wide{grid-column:1/-1}
+ #routePanel .opt{gap:4px}
+ #routePanel .opt button,#routeDeck button{font-size:11px;padding:4px}
+ #routeDeck{padding:8px;gap:5px}
+ #routeDeck,#routeInfo{font-size:11px}
+ #outcome{font-size:12px}
+ #routePanel .sliderRow output{font-size:11px}
+ #routePanel .sliderRow{grid-template-columns:14px minmax(25px,1fr) 35px}
+ #routeDeck #scan{order:5;flex-basis:100%}
+}
 </style>
 <main>
-<header><span class="badge">PANDA · 7 轴</span><h1 id="title">三维观察</h1><span id="eye"></span><div id="switch"><button id="lessonTab" aria-pressed="true">章节实验</button><button id="liveTab" aria-pressed="false">联动练习</button></div><button id="reset">复位</button></header>
+<header><span class="badge">PANDA · 7 轴</span><h1 id="title">三维观察</h1><span id="eye"></span><div id="switch"><button id="lessonTab" aria-pressed="true">章节实验</button><button id="liveTab" aria-pressed="false">联动练习</button><button id="planTab" aria-pressed="false" hidden>自动避障</button></div><button id="reset">复位</button></header>
 <div id="board">
 <div id="space">
 <canvas id="gl"></canvas><canvas id="glass" aria-label="三维机械臂。拖动旋转，滚轮或双指缩放"></canvas>
+<button class="dragHandle" id="endHandle" title="拖动末端目标" aria-label="拖动末端目标">◎</button>
+<button class="dragHandle" id="blockHandle" title="拖动障碍物" aria-label="拖动障碍物">✥</button>
 <div class="tools"><button data-cam="home">斜视</button><button data-cam="top">俯视</button><button data-cam="side">YZ</button><button data-cam="close">末端</button><button data-cam="fit" hidden>全景</button></div>
 <div id="legend"><b style="color:#cf3b45">X</b><b style="color:#078358">Y</b><b style="color:#235fd5">Z</b><span id="pathLabel"></span></div>
 <div id="hint">拖动旋转 · 滚轮缩放</div><div id="load">正在加载机械臂…</div></div>
@@ -133,6 +180,15 @@ main:not(.free) #livePanel{display:none}
 <p>沿基座轴移动橙色目标，保持手爪朝向。蓝点是当前手爪。逆解未收敛时，保留上次姿态。</p>
 <p id="deltaInfo"></p>
 </aside>
+<aside id="routePanel">
+<label class="wide">拖动平面<select id="plane"><option>XY</option><option>XZ</option><option>YZ</option></select> <span>· 基座系 / mm</span></label>
+<div><div class="liveHeading" style="color:#1557ae">◎ 手爪目标</div><div id="endRows"></div></div>
+<div data-box><label><input type="checkbox" id="obstacleOn" checked>✥ 障碍物</label><div id="blockRows"></div></div>
+<div data-box class="wide" id="sizeRow"></div>
+<div class="wide opt"><button id="parkBox">移开盒子</button><button id="cover">挡住目标</button><button id="midBox">阻挡直连</button><button id="chapterGoal">本章终点</button></div>
+<p>拖蓝色圆点改变末端目标，拖橙色方块移动障碍物。拖空白旋转视角。目标朝向保持不变。</p>
+<p>独立场景只含一台 Panda 和一个方盒。起点固定，原实验的路径约束和附着物不带入。</p>
+</aside>
 </div>
 <div class="buttons">
 <label><input type="checkbox" id="axes" checked>坐标轴</label>
@@ -148,6 +204,12 @@ main:not(.free) #livePanel{display:none}
 <span id="time"></span><select id="rate" aria-label="播放速度"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
 <div id="seek"></div>
 </footer>
+<section id="routeDeck" data-state="wait">
+<div class="row"><span id="engine"></span><span role="status" id="outcome"></span></div>
+<div id="routeInfo"></div>
+<div class="row"><button id="routeRun">▶ 回放</button><input id="scan" aria-label="规划路径进度" type="range" min="0" max="1" step="any" value="0"><span id="routeClock"></span><button id="contactPose">接触姿态</button><button id="retry">重新规划</button></div>
+<div class="muted" id="caveat"></div>
+</section>
 <section id="math">
 <div><strong>FK · 手爪在基座系 / mm</strong><output id="fkPos"></output><output id="fkOrient"></output></div>
 <div><strong id="ikLabel">IK · LM 数值逆解 / rad</strong><output id="ikQ"></output><output id="residual"></output></div>
