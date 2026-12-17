@@ -10,7 +10,7 @@
 
 ## Notebook
 
-[18 节逐行练习](https://qianyuan1437.github.io/moveit-jazzy-guide/?ros=humble#notebooks)与七章阅读手册互相链接。全套 2,092 个代码格，每格一行命令。每行前有独立的中文讲解，解释调用来源、参数、单位和预期结果。网页预览默认展开答案，勾选「先自己预测」后可逐格揭晓。在本机用 Shift + Enter 运行，核对实际输出后再做章末实验。GitHub Pages 提供只读网页与下载，本机 JupyterLab 负责运行和保存。Notebook 目前针对 Ubuntu 22.04、ROS 2 Humble 和 Python 3.10。
+[18 节逐行练习](https://qianyuan1437.github.io/moveit-jazzy-guide/?ros=humble#notebooks)与七章阅读手册互相链接。全套 2,290 个代码格，每格一行命令。每行前有独立的中文讲解，解释调用来源、参数、单位和预期结果。网页预览默认展开答案，勾选「先自己预测」后可逐格揭晓。在本机用 Shift + Enter 运行，核对实际输出后再做章末实验。GitHub Pages 提供只读网页与下载，本机 JupyterLab 负责运行和保存。Notebook 目前针对 Ubuntu 22.04、ROS 2 Humble 和 Python 3.10。
 
 | 阶段 | 实践目标 |
 | --- | --- |
@@ -29,7 +29,7 @@ source /opt/ros/humble/setup.bash
 python -m pip install 'notebook>=7,<8' ipykernel numpy scipy matplotlib pandas mujoco PyYAML lark ipympl ipywidgets
 python -m ipykernel install --sys-prefix --name moveit-mujoco --display-name 'Python (mujoco + MoveIt)'
 mkdir -p ~/MoveIt/src
-cp -n docs/notebooks/*.ipynb ~/MoveIt/
+cp -n docs/notebooks/*.ipynb docs/notebooks/panda-view.html ~/MoveIt/
 cp -rn docs/examples/jazzy_panda_lab ~/MoveIt/src/
 cd ~/MoveIt
 colcon build --symlink-install --packages-select jazzy_panda_lab --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3
@@ -44,6 +44,15 @@ source install/local_setup.bash
 export ROS_LOCALHOST_ONLY=1
 python -m notebook --no-browser --ip=127.0.0.1 --port=8888 --ServerApp.port_retries=0
 ```
+
+### 三维观察
+
+18 章共 26 个三维视图。先试试[旋转法兰和手爪坐标系](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/04-fk.html#scene-frames)、[观察两个笛卡尔路点](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/07-cartesian.html#scene-cart)和[对照三段绕行](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/17-detour.html#scene-detour)。拖动画面旋转，滚轮或双指缩放。红、绿、蓝分别代表 X、Y、Z，紫色标出选中的关节轴。坐标读数跟踪 `panda_hand` 原点。
+
+- 网页直接显示一轮 Humble 练习的样例。点击「路径特写」单独查看手爪路径，网格标注每格的毫米数。点击「斜视」回到整机。
+- 本机视图读取当前运行的数据快照。修改参数后，重算相关变量，再运行对应三维观察小节。拖动界面只改变预览。视图不会向 ROS 发送命令。
+- 有规划轨迹时，前后按钮跳到采样点，播放按返回时间在相邻关节位置之间做线性插值。两端构型之间的示意过渡不包含规划或碰撞检验。实际状态以本章的反馈和校验结果为准。
+- 单独下载 Notebook 时，把[离线查看器](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/panda-view.html)另存为 `panda-view.html`，放在 Jupyter 服务根目录。全部章节共用这个文件。浏览器无法使用 WebGL 2 时显示三维骨架。
 
 ### 第一次运行时怎样看结果
 
@@ -71,6 +80,8 @@ python -m notebook --no-browser --ip=127.0.0.1 --port=8888 --ServerApp.port_retr
 参阅 MoveIt Humble 的[运动规划接口](https://moveit.picknik.ai/humble/doc/examples/move_group_interface/move_group_interface_tutorial.html)、[场景增量和附着物](https://moveit.picknik.ai/humble/doc/examples/planning_scene_ros_api/planning_scene_ros_api_tutorial.html)与 [Pilz 规划器](https://moveit.picknik.ai/humble/doc/examples/pilz_industrial_motion_planner/pilz_industrial_motion_planner.html)。
 
 修改课程时编辑 `docs/notebooks/*.ipynb`，清除运行输出，再在安装了 Pygments 和 nbformat 的 Python 环境执行 `python scripts/render_notebooks.py`。每个代码格的前一格须为 Markdown，元数据 `explanation_for` 指向对应代码格的 ID。脚本会检查编号、讲解与代码的对应关系、单行语法和输出，再生成目录和静态网页。个人练习请保留在仓库外。
+
+三维视图的源码位于 `lab-src/viewer.js` 和 `lab-src/viewer.html`，章节映射在 `lab-src/lessons.json`。运行 `npm ci` 和 `npm run build:viewer`，将 Three.js、Panda 网格与许可打包到同一 HTML 文件。模型复用仓库中的 IK-Show 资源，手爪原点按本课 URDF 设置。要更新网页样例，先将整套执行结果保存到仓库外的独立目录，再运行 `python scripts/capture_scenes.py /path/to/executed docs/notebooks/scenes.json`，核对导出的样例字段后重新生成网页。
 
 ## 机械臂实验室
 

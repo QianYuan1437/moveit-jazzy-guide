@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panda · 三维观察</title>
+<!--NOTICE-->
+<style>
+*{box-sizing:border-box}body{margin:0;color:#192f49;background:#f5f8fc;font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;--blue:#1565d8;--line:#d7e1ee;--gray:#52677e}
+main{height:100dvh;min-height:510px;max-height:1200px;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;background:white}
+header,footer,.row,.tools,.opt,.numbers,.stats,.buttons{display:flex;align-items:center;gap:8px}
+header{padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:16px;margin:0;letter-spacing:.02em}
+.badge{background:#e7f0ff;color:#155caf;font-size:11px;font-weight:750;padding:3px 7px;border-radius:5px}
+button,select,input{font:inherit;cursor:pointer;accent-color:var(--blue);color:inherit}
+button,select{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 9px;white-space:nowrap;font-size:13px}
+button:hover,button[aria-pressed=true]{color:var(--blue);background:#eef5ff;border-color:#a4c6f5}
+button:disabled{cursor:default;color:#9caab8;background:#f6f8fb}
+#reset{margin-left:auto}#eye{font-size:12px;color:var(--gray)}
+#board{min-height:0;display:grid;flex:1;grid-template-columns:minmax(0,1fr) 230px}
+#space{position:relative;overflow:hidden;background:radial-gradient(ellipse at 42% 42%,#fff 0%,#f4f8fd 67%,#eaf0f8 100%);isolation:isolate}
+canvas{position:absolute;width:100%;height:100%;left:0;top:0;pointer-events:none}
+#glass{touch-action:none;pointer-events:auto;cursor:grab}
+#glass:active{cursor:grabbing}
+.tools{position:absolute;left:10px;top:9px;gap:4px;flex-wrap:wrap}
+.tools button{background:#ffffffeb;font-size:12px;padding:4px 8px}
+.tools button[aria-pressed=true]{background:#e2efff}
+#legend{position:absolute;left:12px;bottom:10px;display:flex;gap:9px;align-items:center;flex-wrap:wrap;pointer-events:none;padding:3px 7px;border-radius:5px;background:#ffffffd9;font-size:11px}
+#legend b{font-size:12px}
+#hint{position:absolute;right:12px;bottom:11px;color:var(--gray);font-size:11px;pointer-events:none}
+#load{position:absolute;inset:45% 0 auto;text-align:center;pointer-events:none;font-weight:600}
+aside{border-left:1px solid var(--line);padding:13px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.opt{flex-wrap:wrap;gap:5px}
+.opt button{padding:4px 7px}
+.opt:empty{display:none}
+.caption{font-size:12px;color:var(--gray);font-weight:600}
+.numbers{gap:3px;justify-content:space-between;font:600 13px/1.5 ui-monospace,monospace}
+.numbers span{padding:4px 5px;background:#f4f7fb;border-radius:4px}
+.numbers small{font-family:inherit;font-weight:700;margin-right:3px}
+#metric{padding:9px 10px;background:#eef5fe;color:#144e91;border-radius:7px;font-size:13px;line-height:1.65;white-space:pre-line}
+#metric.warn{background:#fff2e6;color:#9d4508}
+#joint{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0}
+#joint button{font-size:11px;padding:3px 0}
+#joint button b{display:block;font:12px/1.4 ui-monospace,monospace}
+#joint button:last-child{grid-column:span 2}
+input[type=range]{min-width:0;width:100%;margin:0;display:block}
+#tune{font-size:12px;color:#3a5069}
+#note{font-size:12px;color:var(--gray);margin:0;line-height:1.65}
+.buttons{padding:8px 13px;border-top:1px solid var(--line);flex-wrap:wrap;gap:10px;font-size:12px;color:var(--gray)}
+label{cursor:pointer;display:flex;align-items:center;gap:3px}label input{margin:0}
+#source{margin-left:auto;color:#476488}
+footer{border-top:1px solid var(--line);padding:11px 14px;flex-wrap:wrap;gap:6px}
+#play{background:var(--blue);color:white;border-color:transparent;font-weight:650;min-width:74px}
+#scrub{flex:1;min-width:95px}
+#time{font:12px/1.35 ui-monospace,monospace;white-space:nowrap}
+#seek{display:flex;gap:4px}#seek button{font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:720px){
+ #board{grid-template-columns:minmax(0,1fr) 199px}aside{padding:9px;gap:7px}#hint{display:none}.numbers{font-size:12px}.numbers span{padding:3px}
+}
+@media(max-width:570px){
+ main{min-height:590px}header{padding:6px 8px;gap:5px}h1{font-size:14px}.badge{font-size:10px}#eye{display:none}
+ #board{display:flex;flex-direction:column}#space{flex:1;min-height:230px}
+ aside{border:0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:6px 9px;gap:5px 8px;max-height:195px;flex-shrink:0}
+ #note,#choices{grid-column:1/-1}#tuneBox{grid-column:1/-1}#note{font-size:11px}#joint{grid-template-columns:repeat(7,1fr)}#joint button:last-child{grid-column:auto}
+ #metric{font-size:11px;padding:4px 6px;line-height:1.45}#tune{display:flex;gap:5px;white-space:nowrap}#tune input{flex:1}
+ #tune[hidden]{display:none}#angles .caption{display:none}.numbers{font-size:11px;justify-content:flex-start}
+ #legend{font-size:10px;gap:5px;left:6px;bottom:4px}
+ .buttons{gap:7px;padding:6px 8px;font-size:11px}#source{font-size:10px}
+ footer{padding:7px 8px;gap:4px}footer button,footer select{padding:4px 6px;font-size:11px}#play{min-width:55px}
+ #scrub{order:5;flex-basis:100%}#time{margin-left:auto;font-size:11px}#seek{order:6}
+}
+</style>
+<main>
+<header><span class="badge">PANDA · 7 轴</span><h1 id="title">三维观察</h1><span id="eye"></span><button id="reset">复位</button></header>
+<div id="board">
+<div id="space">
+<canvas id="gl"></canvas><canvas id="glass" aria-label="三维机械臂。拖动旋转，滚轮或双指缩放"></canvas>
+<div class="tools"><button data-cam="home">斜视</button><button data-cam="top">俯视</button><button data-cam="side">YZ</button><button data-cam="close">末端</button><button data-cam="fit" hidden>全景</button></div>
+<div id="legend"><b style="color:#cf3b45">X</b><b style="color:#078358">Y</b><b style="color:#235fd5">Z</b><span id="pathLabel"></span></div>
+<div id="hint">拖动旋转 · 滚轮缩放</div><div id="load">正在加载机械臂…</div></div>
+<aside>
+<div class="opt" id="choices"></div>
+<div><div class="caption" id="xyzlabel">手爪原点 · 基座系 / mm</div><div class="numbers" id="xyz"></div></div>
+<div id="metric" aria-live="off"></div>
+<div id="tuneBox"><div id="angles"><div class="caption">关节角 / rad · 点击选轴</div><div id="joint"></div></div>
+<label id="tune" hidden><span id="tuneLabel"></span><input type="range" id="angle" aria-label="调整选中关节" step="0.001"></label></div>
+<p id="note"></p>
+</aside>
+</div>
+<div class="buttons">
+<label><input type="checkbox" id="axes" checked>坐标轴</label>
+<label><input type="checkbox" id="xray">透视模型</label>
+<label><input type="checkbox" id="trail" checked>轨迹</label>
+<label><input type="checkbox" id="ghost" checked>参考姿态</label>
+<label><input type="checkbox" id="box" checked>盒子</label>
+<span id="source"></span>
+</div>
+<footer>
+<button id="play">▶ 播放</button><button id="prev" aria-label="上一个采样点">◀</button><button id="next" aria-label="下一个采样点">▶</button>
+<input type="range" id="scrub" min="0" step="any" value="0" aria-label="时间或构型进度">
+<span id="time"></span><select id="rate" aria-label="播放速度"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+<div id="seek"></div>
+</footer>
+</main>
+<!--GEOMETRY-->
+<!--SCRIPT-->
+</html>

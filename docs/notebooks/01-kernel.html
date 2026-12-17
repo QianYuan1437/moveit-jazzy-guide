@@ -16,22 +16,26 @@
 </header>
 <main class="reader">
 <aside class="steps">
-<p class="eyebrow">准备与工具 / 22 格</p>
-<nav aria-label="本节步骤"><a href="#step-1">01　解释器和二进制扩展<small>第 1 格</small></a><a href="#step-2">02　定位系统包与覆盖工作区<small>第 9 格</small></a><a href="#step-3">03　离线构造一个规划请求<small>第 17 格</small></a><a href="#step-4">改一个参数</a></nav>
+<p class="eyebrow">准备与工具 / 29 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　解释器和二进制扩展<small>第 1 格</small></a><a href="#step-2">02　定位系统包与覆盖工作区<small>第 9 格</small></a><a href="#step-3">03　离线构造一个规划请求<small>第 17 格</small></a><a href="#step-4">三维观察 · 检查三维显示与手臂规划组<small>第 23 格</small></a><a href="#step-5">改一个参数</a></nav>
 <a class="run" href="http://127.0.0.1:8888/lab/tree/01-kernel.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
 <a href="./01-kernel.ipynb" download>下载 .ipynb</a>
+<a href="./panda-view.html" download>下载三维查看器</a>
 <a href="https://docs.ros.org/en/humble/p/rclpy/">rclpy 官方参考 ↗</a>
 <a href="https://docs.ros.org/en/humble/p/moveit_msgs/">MoveIt 消息与服务 ↗</a>
 </aside>
 <article>
 <p class="notice">每行代码前都有中文讲解。可单独复制命令，运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
 <label class="predict"><input type="checkbox" id="predict"> 先自己预测，收起全部预期结果</label>
-<details class="jump"><summary>本章目录 · 22 格</summary><nav><a href="#step-1">01　解释器和二进制扩展<small>第 1 格</small></a><a href="#step-2">02　定位系统包与覆盖工作区<small>第 9 格</small></a><a href="#step-3">03　离线构造一个规划请求<small>第 17 格</small></a><a href="#step-4">改一个参数</a></nav></details>
+<details class="jump"><summary>本章目录 · 29 格</summary><nav><a href="#step-1">01　解释器和二进制扩展<small>第 1 格</small></a><a href="#step-2">02　定位系统包与覆盖工作区<small>第 9 格</small></a><a href="#step-3">03　离线构造一个规划请求<small>第 17 格</small></a><a href="#step-4">三维观察 · 检查三维显示与手臂规划组<small>第 23 格</small></a><a href="#step-5">改一个参数</a></nav></details>
 <a id="resume-cell" hidden></a>
+<div class="views"><strong>三维观察</strong><a href="#scene-axes">检查三维显示与手臂规划组</a></div>
+<p class="notice">网页版可直接操作本章样例。在 Jupyter 中运行对应单元格，即可查看自己的计算结果。<a href="./panda-view.html" download>下载离线查看器</a></p>
 <h1>01 · 分清内核、系统包和工作区</h1>
 <p>定位 Python 解释器、ROS 包和 MoveIt 接口。先确认程序从哪里加载，再排查找不到包的问题。</p>
 <p><strong>准备与工具</strong> · Python (mujoco + MoveIt) · 从第一格开始，按 Shift + Enter 逐行运行。</p>
 <p><strong>怎样跟练</strong>　先读每格的说明，预测结果，再运行下一行。格号是本章固定顺序，左边的执行次数会随重跑改变。“无输出”表示正常时不打印内容。红色报错出现时请先停下，核对上一格的对象、单位与参数。</p>
+<p><strong>三维跟练</strong>　下方的「三维观察」读取运行到该处的快照。视角和播放控件只改变画面。改过输入后，请重算相关变量和观察格。本机 Jupyter 根目录需要配套的 panda-view.html。</p>
 <h2 id="step-1">01　解释器和二进制扩展</h2>
 <p>sys.executable 指向当前内核。Humble 在 Ubuntu 22.04 的预编译包使用 Python 3.10。</p>
 <section class="line-unit" id="cell-1" aria-label="第 001 格 · 导入模块"><p class="line-label">第 001 格 · 导入模块</p><p>Python 标准库 <code>sys</code> 提供当前解释器的信息，后续用它定位正在执行 Notebook 的 Python。</p><details class="expected" open><summary>预期结果</summary><p>通常没有输出。当前内核已可使用 <code>sys</code>，后续单元格可以直接引用。</p></details><div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span></code></pre></div></section>
@@ -63,7 +67,17 @@
 <p>输出组名并核对。之后需要把这份请求交给 ROS 客户端。</p>
 <section class="line-unit" id="cell-21" aria-label="第 021 格 · 读取数据"><p class="line-label">第 021 格 · 读取数据</p><p>读取刚设置的嵌套字段。<code>req</code> 是外层服务请求，<code>motion_plan_request</code> 承载具体规划参数。</p><details class="expected" open><summary>预期结果</summary><p>显示字符串 &#x27;<code>panda_arm</code>&#x27;，可据此检查拼写与大小写。</p></details><div class="cell"><span>In [21]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span><span class="o">.</span><span class="n">group_name</span></code></pre></div></section>
 <section class="line-unit" id="cell-22" aria-label="第 022 格 · 检验条件"><p class="line-label">第 022 格 · 检验条件</p><p>用 Python 字符串相等比较检查组名。此处只核对请求内容，规划组是否存在还要查 SRDF。</p><details class="expected" open><summary>预期结果</summary><p>通过时无输出。组名为 <code>panda_arm</code> 时通过。若失败，重跑设置字段的代码格。</p></details><div class="cell"><span>In [22]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span><span class="o">.</span><span class="n">group_name</span> <span class="o">==</span> <span class="s1">&#39;panda_arm&#39;</span></code></pre></div></section>
-<h2 id="step-4">改一个参数</h2>
+<h2 id="step-4">三维观察 · 检查三维显示与手臂规划组</h2>
+<p>先观察红、绿、蓝三根轴。拖动第一轴，再切到俯视图，判断它绕哪根轴旋转。这里使用内置示例姿态，不需要启动 ROS 节点。</p>
+<section class="line-unit" id="cell-23" aria-label="第 023 格 · 准备三维数据"><p class="line-label">第 023 格 · 准备三维数据</p><p>标准库 json 用于把关节角、坐标和时间戳编码成浏览器可读的文本。</p><details class="expected" open><summary>预期结果</summary><p>通常无输出，后面用 dumps 转换本次结果。</p></details><div class="cell"><span>In [23]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span></code></pre></div></section>
+<section class="line-unit" id="cell-24" aria-label="第 024 格 · 准备三维数据"><p class="line-label">第 024 格 · 准备三维数据</p><p>标准库 quote 负责把文本中的标点等编码成安全的 URL 片段。片段位于井号之后，不会随 HTTP 请求交给服务器。</p><details class="expected" open><summary>预期结果</summary><p>通常无输出，可以使用 quote 处理三维画面的输入。</p></details><div class="cell"><span>In [24]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">quote</span></code></pre></div></section>
+<section class="line-unit" id="cell-25" aria-label="第 025 格 · 准备三维数据"><p class="line-label">第 025 格 · 准备三维数据</p><p>IPython 的 IFrame 允许在当前输出格内打开独立的交互网页。课程的三维显示文件运行在浏览器中，不需要自定义 Python 模块。</p><details class="expected" open><summary>预期结果</summary><p>通常无输出，稍后用它显示可拖动的三维模型。</p></details><div class="cell"><span>In [25]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">IFrame</span></code></pre></div></section>
+<section class="line-unit" id="cell-26" aria-label="第 026 格 · 准备三维数据"><p class="line-label">第 026 格 · 准备三维数据</p><p>从请求读取实际组名，传给三维画面。axes 模式展示 Panda 的示例几何，便于先练习操作。</p><details class="expected" open><summary>预期结果</summary><p>模型旁应显示 panda_arm。试着旋转视角、缩放并复位。</p></details><div class="cell"><span>In [26]</span><pre tabindex="0"><code><span class="n">view</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">mode</span><span class="o">=</span><span class="s1">&#39;axes&#39;</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span><span class="o">.</span><span class="n">group_name</span><span class="p">)</span></code></pre></div></section>
+<section class="line-unit" id="cell-27" aria-label="第 027 格 · 准备三维数据"><p class="line-label">第 027 格 · 准备三维数据</p><p>标准库 dumps 将字典转成 JSON。禁止非有限数值，使用紧凑分隔符减小数据长度。修改上游参数后需要重新生成快照。</p><details class="expected" open><summary>预期结果</summary><p>scene_json 保存本轮的数值和显示选项，赋值不打印长文本。</p></details><div class="cell"><span>In [27]</span><pre tabindex="0"><code><span class="n">scene_json</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">view</span><span class="p">,</span> <span class="n">allow_nan</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">separators</span><span class="o">=</span><span class="p">(</span><span class="s1">&#39;,&#39;</span><span class="p">,</span> <span class="s1">&#39;:&#39;</span><span class="p">))</span></code></pre></div></section>
+<section class="line-unit" id="cell-28" aria-label="第 028 格 · 准备三维数据"><p class="line-label">第 028 格 · 准备三维数据</p><p>用 quote 编码快照并拼在本机 Jupyter 资源地址的井号后。safe 为空表示连路径分隔符也编码，传给浏览器的只是本轮可视化数据。</p><details class="expected" open><summary>预期结果</summary><p>scene_url 指向课程目录中的离线网页，立体视图无需与 ROS 通信。</p></details><div class="cell"><span>In [28]</span><pre tabindex="0"><code><span class="n">scene_url</span> <span class="o">=</span> <span class="s1">&#39;/files/panda-view.html#&#39;</span> <span class="o">+</span> <span class="n">quote</span><span class="p">(</span><span class="n">scene_json</span><span class="p">,</span> <span class="n">safe</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">)</span></code></pre></div></section>
+<section class="line-unit" id="cell-29" aria-label="第 029 格 · 三维视图"><p class="line-label">第 029 格 · 三维视图</p><p>第一个参数是刚才的地址，宽度随 Notebook 内容区变化，高度为 620 像素。拖动空白区域旋转，滚轮或双指缩放。只改变画面，不会发送机器人指令。</p><details class="expected" open><summary>预期结果</summary><p>下方出现可交互的 Panda 机械臂。若提示文件不存在，确认根目录有 panda-view.html。更改上游数据后请重跑本组可视化格。</p></details><div class="cell"><span>In [29]</span><pre tabindex="0"><code><span class="n">IFrame</span><span class="p">(</span><span class="n">scene_url</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="s1">&#39;100%&#39;</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="mi">620</span><span class="p">)</span></code></pre></div></section>
+<section class="scene" id="scene-axes"><iframe loading="lazy" sandbox="allow-scripts" title="检查三维显示与手臂规划组" src="./panda-view.html#%7B%22mode%22%3A%22axes%22%2C%22group%22%3A%22panda_arm%22%2C%22sample%22%3Atrue%7D"></iframe><p class="notice">第 29 格 · 先观察红、绿、蓝三根轴。拖动第一轴，再切到俯视图，判断它绕哪根轴旋转。这里使用内置示例姿态，不需要启动 ROS 节点。</p></section>
+<h2 id="step-5">改一个参数</h2>
 <p>把包名替换为 moveit_setup_assistant，找出它的安装位置。</p>
 <p><strong>验收</strong>　能指出 MoveIt 核心库、Panda 配置和自编译示例各自由哪个前缀提供。</p>
 <label class="finish"><input type="checkbox" data-book="01-kernel"> 已完成本节实验与自测</label>

@@ -4,6 +4,7 @@ from html import escape
 import json
 from pathlib import Path
 import re
+from urllib.parse import quote
 
 import nbformat
 from pygments import highlight
@@ -12,6 +13,8 @@ from pygments.lexers import PythonLexer
 
 root = Path(__file__).resolve().parents[1] / "docs" / "notebooks"
 paths = sorted(root.glob("[0-9][0-9]-*.ipynb"))
+scenes = json.loads((root / "scenes.json").read_text(encoding="utf-8"))
+lessons = json.loads((root.parents[1] / "lab-src/lessons.json").read_text(encoding="utf-8"))
 formatter = HtmlFormatter(nowrap=True)
 lexer = PythonLexer()
 legacy = {"01-environment": 1, "02-planning": 6, "03-collision": 9, "04-cpp": 12,
@@ -68,6 +71,7 @@ def render(index, path, book):
     title = escape(info.title)
     stage = escape(info.stage)
     steps = []
+    jumps = []
     body = []
     count = 0
     for i, cell in enumerate(book.cells):
@@ -84,6 +88,20 @@ def render(index, path, book):
                 f'<div class="cell"><span>In [{count}]</span><pre tabindex="0"><code>{code}</code></pre></div>'
                 '</section>'
             )
+            if mode := cell.metadata.get("scene"):
+                lesson = lessons[mode]
+                sample = scenes[mode]
+                if (lesson["book"], lesson["cell"], sample["mode"]) != (path.stem, count, mode):
+                    raise ValueError(f"Wrong scene or cell number in {path.name} at {count}")
+                name = escape(lesson["title"])
+                payload = quote(json.dumps(dict(sample, sample=True), separators=(",", ":")), safe="")
+                jumps.append(f'<a href="#scene-{mode}">{name}</a>')
+                body.append(
+                    f'<section class="scene" id="scene-{mode}">'
+                    f'<iframe loading="lazy" sandbox="allow-scripts" title="{name}" '
+                    f'src="./panda-view.html#{payload}"></iframe>'
+                    f'<p class="notice">第 {count} 格 · {escape(lesson["tip"])}</p></section>'
+                )
             continue
         for paragraph in cell.source.split("\n\n"):
             text = escape(paragraph)
@@ -122,6 +140,7 @@ def render(index, path, book):
 <nav aria-label="本节步骤">{''.join(steps)}</nav>
 <a class="run" href="{link(path)}" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
 <a href="./{path.name}" download>下载 .ipynb</a>
+<a href="./panda-view.html" download>下载三维查看器</a>
 <a href="https://docs.ros.org/en/humble/p/rclpy/">rclpy 官方参考 ↗</a>
 <a href="https://docs.ros.org/en/humble/p/moveit_msgs/">MoveIt 消息与服务 ↗</a>
 </aside>
@@ -130,6 +149,8 @@ def render(index, path, book):
 <label class="predict"><input type="checkbox" id="predict"> 先自己预测，收起全部预期结果</label>
 <details class="jump"><summary>本章目录 · {count} 格</summary><nav>{''.join(steps)}</nav></details>
 <a id="resume-cell" hidden></a>
+<div class="views"><strong>三维观察</strong>{''.join(jumps)}</div>
+<p class="notice">网页版可直接操作本章样例。在 Jupyter 中运行对应单元格，即可查看自己的计算结果。<a href="./panda-view.html" download>下载离线查看器</a></p>
 {chr(10).join(body)}
 <label class="finish"><input type="checkbox" data-book="{path.stem}"> 已完成本节实验与自测</label>
 <nav class="chapter-nav">{previous}<a href="../?ros=humble#notebooks">全部练习</a>{following}</nav>
@@ -141,12 +162,15 @@ def render(index, path, book):
     return f"""<li data-topic="{info.id}" data-terms="{escape(' '.join(keywords))}">
 <input type="checkbox" data-book="{path.stem}" aria-label="完成 {title}">
 <a class="nb-title" href="./notebooks/{path.stem}.html"><b>{index:02d}</b> {title}<small>{count} 格</small></a>
-<div class="nb-actions"><a href="./notebooks/{path.stem}.html">预览</a><a href="{link(path)}" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/{path.name}" download>下载</a></div>
+<div class="nb-actions"><a href="./notebooks/{path.stem}.html#scene-{next(c.metadata.scene for c in book.cells if 'scene' in c.metadata)}">三维</a><a href="{link(path)}" target="_blank" rel="noreferrer">本机运行 ↗</a><a href="./notebooks/{path.name}" download>下载</a></div>
 </li>"""
 
 
 def main():
     books = [validate(path) for path in paths]
+    modes = [c.metadata.scene for b in books for c in b.cells if "scene" in c.metadata]
+    if sorted(modes) != sorted(lessons) or sorted(modes) != sorted(scenes):
+        raise ValueError("Scene IDs must match the chapters and recordings")
     groups = {}
     for i, (path, book) in enumerate(zip(paths, books)):
         if not path.name.startswith(f"{i:02d}-"):
