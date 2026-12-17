@@ -1,5 +1,5 @@
 (() => {
-  const key = 'moveit-workshop-v2';
+  const key = 'moveit-workshop-v3';
   const boxes = [...document.querySelectorAll('[data-book]')];
   let completed = new Set();
   function load() {
@@ -41,6 +41,43 @@
   window.addEventListener('storage', load);
   window.addEventListener('pageshow', load);
   load();
+
+  const resume = document.getElementById('resume-cell');
+  if (resume) {
+    const pageKey = key + ':' + location.pathname;
+    const cells = [...document.querySelectorAll('.reader .cell')];
+    const headings = [...document.querySelectorAll('.reader article h2')];
+    const links = [...document.querySelectorAll('.steps nav a')];
+    try {
+      const saved = document.getElementById(localStorage.getItem(pageKey));
+      if (saved?.classList.contains('cell')) {
+        resume.href = '#' + saved.id;
+        resume.textContent = '继续阅读 · 第 ' + saved.id.slice(5) + ' 格 ↓';
+        resume.hidden = false;
+      }
+    } catch { /* Reading also works with storage disabled. */ }
+    let current = -1;
+    function track() {
+      const step = headings.findLastIndex(h => h.getBoundingClientRect().top <= 160);
+      if (step !== current) {
+        links[current]?.removeAttribute('aria-current');
+        current = step;
+        links[current]?.setAttribute('aria-current', 'location');
+        const nav = links[current]?.parentElement;
+        if (nav?.clientHeight) nav.scrollTop = links[current].offsetTop - nav.clientHeight / 3;
+      }
+      const cell = cells.find(el => el.getBoundingClientRect().bottom > 95);
+      if (cell && cell.getBoundingClientRect().top < innerHeight && scrollY > 250) {
+        try { localStorage.setItem(pageKey, cell.id); } catch {}
+      }
+    }
+    let timer;
+    window.addEventListener('scroll', () => {
+      clearTimeout(timer);
+      timer = setTimeout(track, 120);
+    }, { passive: true });
+    track();
+  }
 
   for (const cell of document.querySelectorAll('.reader .cell')) {
     const copy = document.createElement('button');

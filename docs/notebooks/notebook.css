@@ -15,6 +15,14 @@
 .cell { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 3.8rem; gap: .7rem; margin-block: 1.2rem; align-items: baseline; }
 .cell button { padding: .35rem .15rem; color: var(--brand); font-size: .76rem; background: var(--paper); border: 1px solid var(--line); border-radius: .45rem; cursor: pointer; }
 .cell button:hover { background: var(--soft); }
+.reader .cell, .reader article h2 { scroll-margin-top: 100px; }
+.reader .cell:target pre { border-color: var(--brand); }
+.steps nav { overflow-y: auto; min-height: 0; position: relative; }
+.steps nav a[aria-current] { color: var(--brand); font-weight: 700; }
+.reader nav a small { display: block; opacity: .8; font-weight: 400; }
+.jump { display: none; }
+.jump nav { display: grid; gap: .65rem; padding: .75rem; }
+#resume-cell:not([hidden]) { display: inline-block; margin-block: .5rem; color: var(--brand); }
 .cell > span { font: 600 .86rem/1.5 ui-monospace, monospace; color: var(--brand); padding-top: 1rem; }
 .cell pre { margin: 0; border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cell :is(.k, .kn, .kc, .ow) { color: var(--brand); font-weight: 650; }
@@ -23,6 +31,8 @@
 [data-theme=dark] .cell :is(.s, .s1, .s2, .sa, .sd) { color: #74dab7; }
 [data-theme=dark] .cell :is(.mi, .mf, .nf) { color: #ffb79b; }
 @media (max-width: 900px) {
+  .jump { display: block; border-block: 1px solid var(--line); padding: .8rem 0; }
+  .jump summary { cursor: pointer; font-weight: 600; }
   .reader { display: block; padding-top: 1.25rem; }
   .steps { position: static; display: flex; flex-wrap: wrap; align-items: center; max-height: none; margin-bottom: 1.3rem; }
   .steps nav { display: none; }

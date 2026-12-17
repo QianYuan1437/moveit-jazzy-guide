@@ -26,10 +26,10 @@
 
 ```bash
 source /opt/ros/humble/setup.bash
-python -m pip install 'notebook>=7,<8' ipykernel numpy scipy matplotlib pandas mujoco PyYAML lark ipympl ipywidgets itables==2.9.2
-python -m ipykernel install --sys-prefix --name moveit-mujoco --display-name 'MoveIt · mujoco (ROS 2 Humble)'
+python -m pip install 'notebook>=7,<8' ipykernel numpy scipy matplotlib pandas mujoco PyYAML lark ipympl ipywidgets
+python -m ipykernel install --sys-prefix --name moveit-mujoco --display-name 'Python (mujoco + MoveIt)'
 mkdir -p ~/MoveIt/src
-cp -n docs/notebooks/*.ipynb docs/notebooks/*.py ~/MoveIt/
+cp -n docs/notebooks/*.ipynb ~/MoveIt/
 cp -rn docs/examples/jazzy_panda_lab ~/MoveIt/src/
 cd ~/MoveIt
 colcon build --symlink-install --packages-select jazzy_panda_lab --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3
@@ -45,9 +45,21 @@ export ROS_LOCALHOST_ONLY=1
 python -m notebook --no-browser --ip=127.0.0.1 --port=8888 --ServerApp.port_retries=0
 ```
 
-第 00 节中的 `%vars` 是个人环境的变量筛选工具。普通 IPython 内核可换成 `%whos`。第 14 节会编译当前目录的 C++ 示例，启动前确认已经加载本地 install 目录。
+### 直接使用 ROS 2 和 MoveIt 接口
 
-**一次只打开一个模拟实验。** `lab.start()` 在本机域 167 启动 Panda，场景和关节状态跨单元格保留。结束、换章或中断时，在原内核运行 `lab.stop()`。网页手册的独立 RViz 使用域 42。第 16 节使用 MuJoCo 复核手爪位置，模拟执行由 ROS 2 的 mock 控制器完成。
+18 份 Notebook 都可以单独打开，从首格顺序运行。第 00 章用 ipywidgets、NumPy 和 pandas 画速度曲线，用 IPython 自带的 `%whos` 查看变量。第 01 章核对 Python 和 rclpy 的来源。第 02 章从官方 ROS 包索引找到 Panda 模型。其余章节把启动、请求、响应和清理都展开在本章内，无需下载课程自定义 Python 模块。
+
+**一次只启动一个模拟实验。** 第 03–17 章从已安装的 `moveit_resources_panda_moveit_config` 读取官方 demo.launch.py，用 LaunchService 启动不带 RViz 的 mock_components 演示，在本机域 167 中运行。Humble 版为 move_group 预加载 ROS 安装目录内的控制器插件，避免进程退出时卸载早于回调对象销毁。模拟结束或中途退出时，按顺序运行「释放本章的 ROS 资源」。若初始化中断，只清理已创建的对象。网页手册另行启动的 RViz 使用域 42。
+
+| 学习目标 | 直接调用的接口 |
+| --- | --- |
+| 关节反馈、正逆解 | JointState、GetPositionFK、GetPositionIK |
+| 规划、插值和约束 | GetMotionPlan、GetCartesianPath、GetStateValidity |
+| 场景、碰撞和附着 | ApplyPlanningScene、GetPlanningScene、AttachedCollisionObject |
+| 规划与模拟执行 | ActionClient、MoveGroup、ExecuteTrajectory |
+| 校验 | NumPy 中心差分、MuJoCo mj_forward、逐点状态检查 |
+
+第 14 章还需要同一工作区下的 `src/jazzy_panda_lab`。它直接构建 C++ 示例，把参数文件传给编译出的 plan_panda 可执行文件。第 16 章只用 MuJoCo 核对运动学，模型内的占位惯量不能用于动力学。第 17 章比较避障前后的手爪曲线，不执行轨迹。
 
 参阅 MoveIt Humble 的[运动规划接口](https://moveit.picknik.ai/humble/doc/examples/move_group_interface/move_group_interface_tutorial.html)、[场景增量和附着物](https://moveit.picknik.ai/humble/doc/examples/planning_scene_ros_api/planning_scene_ros_api_tutorial.html)与 [Pilz 规划器](https://moveit.picknik.ai/humble/doc/examples/pilz_industrial_motion_planner/pilz_industrial_motion_planner.html)。
 

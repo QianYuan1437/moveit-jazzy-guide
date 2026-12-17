@@ -23,6 +23,8 @@ def validate(path):
     nbformat.validate(book)
     run = 0
     for cell in book.cells:
+        if re.search(r"\b(study|moveit_lab)\b|\blab\.|panda\.launch\.py|%vars\b", cell.source):
+            raise ValueError(f"{path}:{cell.id} remove local workshop dependencies")
         if cell.cell_type != "code":
             run = 0
             continue
@@ -32,8 +34,9 @@ def validate(path):
         code = cell.source
         if len(code.splitlines()) != 1 or len(code) > 96 or cell.outputs or cell.execution_count is not None:
             raise ValueError(f"{path}:{cell.id} expected one short, unexecuted line")
-        if code in ("%matplotlib widget", "%matplotlib inline", "%vars", "%whos"):
+        if code in ("%matplotlib widget", "%matplotlib inline", "%whos"):
             continue
+        compile(code, str(path), "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
         statements = ast.parse(code).body
         if len(statements) != 1 or not isinstance(statements[0], (
             ast.Import, ast.ImportFrom, ast.Assign, ast.AugAssign, ast.Assert, ast.Expr
@@ -57,7 +60,7 @@ def render(index, path, book):
         if cell.cell_type == "code":
             count += 1
             code = highlight(cell.source, lexer, formatter).rstrip()
-            body.append(f'<div class="cell"><span>In [{count}]</span><pre tabindex="0"><code>{code}</code></pre></div>')
+            body.append(f'<div class="cell" id="cell-{count}"><span>In [{count}]</span><pre tabindex="0"><code>{code}</code></pre></div>')
             continue
         for paragraph in cell.source.split("\n\n"):
             text = escape(paragraph)
@@ -66,7 +69,8 @@ def render(index, path, book):
             elif text.startswith("## "):
                 heading = text[3:]
                 anchor = f"step-{len(steps)+1}"
-                steps.append(f'<a href="#{anchor}">{heading}</a>')
+                number = "" if heading.startswith("改一个参数") else f"<small>第 {count+1} 格</small>"
+                steps.append(f'<a href="#{anchor}">{heading}{number}</a>')
                 body.append(f'<h2 id="{anchor}">{heading}</h2>')
             else:
                 text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
@@ -95,10 +99,13 @@ def render(index, path, book):
 <nav aria-label="本节步骤">{''.join(steps)}</nav>
 <a class="run" href="{link(path)}" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
 <a href="./{path.name}" download>下载 .ipynb</a>
-<a href="./study.py">查看辅助函数</a>
+<a href="https://docs.ros.org/en/humble/p/rclpy/">rclpy 官方参考 ↗</a>
+<a href="https://docs.ros.org/en/humble/p/moveit_msgs/">MoveIt 消息与服务 ↗</a>
 </aside>
 <article>
 <p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<details class="jump"><summary>本章目录 · {count} 格</summary><nav>{''.join(steps)}</nav></details>
+<a id="resume-cell" hidden></a>
 {chr(10).join(body)}
 <label class="finish"><input type="checkbox" data-book="{path.stem}"> 已完成本节实验与自测</label>
 <nav class="chapter-nav">{previous}<a href="../?ros=humble#notebooks">全部练习</a>{following}</nav>

@@ -16,43 +16,51 @@
 </header>
 <main class="reader">
 <aside class="steps">
-<p class="eyebrow">准备与工具 / 18 格</p>
-<nav aria-label="本节步骤"><a href="#step-1">01　确认解释器</a><a href="#step-2">02　查找三个不同来源的包</a><a href="#step-3">03　区分消息和运行中的节点</a><a href="#step-4">改一个参数</a></nav>
+<p class="eyebrow">准备与工具 / 22 格</p>
+<nav aria-label="本节步骤"><a href="#step-1">01　解释器和二进制扩展<small>第 1 格</small></a><a href="#step-2">02　定位系统包与覆盖工作区<small>第 9 格</small></a><a href="#step-3">03　离线构造一个规划请求<small>第 17 格</small></a><a href="#step-4">改一个参数</a></nav>
 <a class="run" href="http://127.0.0.1:8888/lab/tree/01-kernel.ipynb" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
 <a href="./01-kernel.ipynb" download>下载 .ipynb</a>
-<a href="./study.py">查看辅助函数</a>
+<a href="https://docs.ros.org/en/humble/p/rclpy/">rclpy 官方参考 ↗</a>
+<a href="https://docs.ros.org/en/humble/p/moveit_msgs/">MoveIt 消息与服务 ↗</a>
 </aside>
 <article>
 <p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<details class="jump"><summary>本章目录 · 22 格</summary><nav><a href="#step-1">01　解释器和二进制扩展<small>第 1 格</small></a><a href="#step-2">02　定位系统包与覆盖工作区<small>第 9 格</small></a><a href="#step-3">03　离线构造一个规划请求<small>第 17 格</small></a><a href="#step-4">改一个参数</a></nav></details>
+<a id="resume-cell" hidden></a>
 <h1>01 · 分清内核、系统包和工作区</h1>
 <p>定位 Python 解释器、ROS 包和 MoveIt 接口。先确认程序从哪里加载，再排查找不到包的问题。</p>
-<p><strong>准备与工具</strong> · MoveIt / mujoco · 从第一格开始，按 Shift + Enter 逐行运行。</p>
-<h2 id="step-1">01　确认解释器</h2>
-<div class="cell"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span></code></pre></div>
-<div class="cell"><span>In [2]</span><pre tabindex="0"><code><span class="n">sys</span><span class="o">.</span><span class="n">executable</span></code></pre></div>
-<p>预期路径包含 envs/mujoco。Conda 环境和系统 ROS 要使用兼容的 Python 小版本。</p>
-<div class="cell"><span>In [3]</span><pre tabindex="0"><code><span class="n">sys</span><span class="o">.</span><span class="n">version_info</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span></code></pre></div>
-<div class="cell"><span>In [4]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span></code></pre></div>
-<div class="cell"><span>In [5]</span><pre tabindex="0"><code><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;ROS_DISTRO&quot;</span><span class="p">)</span></code></pre></div>
-<div class="cell"><span>In [6]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;ROS_DISTRO&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;humble&quot;</span></code></pre></div>
-<h2 id="step-2">02　查找三个不同来源的包</h2>
-<div class="cell"><span>In [7]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">study</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lab</span></code></pre></div>
-<p>核心库通常来自 /opt/ros/humble。</p>
-<div class="cell"><span>In [8]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">share</span><span class="p">(</span><span class="s2">&quot;moveit_core&quot;</span><span class="p">)</span></code></pre></div>
-<p>Panda 描述与演示配置来自资源包，C++ 客户端来自自己的工作区。</p>
-<div class="cell"><span>In [9]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">share</span><span class="p">(</span><span class="s2">&quot;moveit_resources_panda_moveit_config&quot;</span><span class="p">)</span></code></pre></div>
-<div class="cell"><span>In [10]</span><pre tabindex="0"><code><span class="n">lab</span><span class="o">.</span><span class="n">share</span><span class="p">(</span><span class="s2">&quot;jazzy_panda_lab&quot;</span><span class="p">)</span></code></pre></div>
-<p>变量里的顺序决定查找优先级。若编辑源码没有效果，检查同名包是否由其他目录提供。</p>
-<div class="cell"><span>In [11]</span><pre tabindex="0"><code><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;AMENT_PREFIX_PATH&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;:&quot;</span><span class="p">)[:</span><span class="mi">5</span><span class="p">]</span></code></pre></div>
-<h2 id="step-3">03　区分消息和运行中的节点</h2>
-<div class="cell"><span>In [12]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">mujoco</span></code></pre></div>
-<div class="cell"><span>In [13]</span><pre tabindex="0"><code><span class="n">mujoco</span><span class="o">.</span><span class="n">__version__</span></code></pre></div>
-<div class="cell"><span>In [14]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.srv</span><span class="w"> </span><span class="kn">import</span> <span class="n">GetMotionPlan</span></code></pre></div>
-<div class="cell"><span>In [15]</span><pre tabindex="0"><code><span class="n">req</span> <span class="o">=</span> <span class="n">GetMotionPlan</span><span class="o">.</span><span class="n">Request</span><span class="p">()</span></code></pre></div>
-<p>修改本地消息不会产生运动。第 06 章才会把它发给规划服务。</p>
-<div class="cell"><span>In [16]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span><span class="o">.</span><span class="n">group_name</span> <span class="o">=</span> <span class="s2">&quot;panda_arm&quot;</span></code></pre></div>
-<div class="cell"><span>In [17]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span><span class="o">.</span><span class="n">group_name</span></code></pre></div>
-<div class="cell"><span>In [18]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span><span class="o">.</span><span class="n">group_name</span> <span class="o">==</span> <span class="s2">&quot;panda_arm&quot;</span></code></pre></div>
+<p><strong>准备与工具</strong> · Python (mujoco + MoveIt) · 从第一格开始，按 Shift + Enter 逐行运行。</p>
+<h2 id="step-1">01　解释器和二进制扩展</h2>
+<p>sys.executable 指向当前内核。Humble 在 Ubuntu 22.04 的预编译包使用 Python 3.10。</p>
+<div class="cell" id="cell-1"><span>In [1]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span></code></pre></div>
+<div class="cell" id="cell-2"><span>In [2]</span><pre tabindex="0"><code><span class="n">sys</span><span class="o">.</span><span class="n">executable</span></code></pre></div>
+<div class="cell" id="cell-3"><span>In [3]</span><pre tabindex="0"><code><span class="n">sys</span><span class="o">.</span><span class="n">version_info</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span></code></pre></div>
+<div class="cell" id="cell-4"><span>In [4]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">sys</span><span class="o">.</span><span class="n">version_info</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">==</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span></code></pre></div>
+<p>rclpy 连接 Python 与 ROS 2。查看模块位置，再检查当前系统支持的扩展后缀。</p>
+<div class="cell" id="cell-5"><span>In [5]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">rclpy</span></code></pre></div>
+<div class="cell" id="cell-6"><span>In [6]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">sysconfig</span></code></pre></div>
+<div class="cell" id="cell-7"><span>In [7]</span><pre tabindex="0"><code><span class="n">rclpy</span><span class="o">.</span><span class="vm">__file__</span></code></pre></div>
+<div class="cell" id="cell-8"><span>In [8]</span><pre tabindex="0"><code><span class="n">sysconfig</span><span class="o">.</span><span class="n">get_config_var</span><span class="p">(</span><span class="s1">&#39;EXT_SUFFIX&#39;</span><span class="p">)</span></code></pre></div>
+<h2 id="step-2">02　定位系统包与覆盖工作区</h2>
+<p>不同的包可能来自不同的安装前缀。把下面的路径和终端里的 ros2 pkg prefix 对照。</p>
+<div class="cell" id="cell-9"><span>In [9]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span></code></pre></div>
+<div class="cell" id="cell-10"><span>In [10]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s1">&#39;ROS_DISTRO&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;humble&#39;</span></code></pre></div>
+<div class="cell" id="cell-11"><span>In [11]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">ament_index_python.packages</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_package_share_directory</span></code></pre></div>
+<div class="cell" id="cell-12"><span>In [12]</span><pre tabindex="0"><code><span class="n">get_package_share_directory</span><span class="p">(</span><span class="s1">&#39;moveit_core&#39;</span><span class="p">)</span></code></pre></div>
+<p>先确认模型包的来源，再检查前缀顺序。C++ 示例会在第 14 章编译。</p>
+<div class="cell" id="cell-13"><span>In [13]</span><pre tabindex="0"><code><span class="n">get_package_share_directory</span><span class="p">(</span><span class="s1">&#39;moveit_resources_panda_moveit_config&#39;</span><span class="p">)</span></code></pre></div>
+<div class="cell" id="cell-14"><span>In [14]</span><pre tabindex="0"><code><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s1">&#39;AMENT_PREFIX_PATH&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;:&#39;</span><span class="p">)[:</span><span class="mi">6</span><span class="p">]</span></code></pre></div>
+<div class="cell" id="cell-15"><span>In [15]</span><pre tabindex="0"><code><span class="kn">import</span><span class="w"> </span><span class="nn">mujoco</span></code></pre></div>
+<div class="cell" id="cell-16"><span>In [16]</span><pre tabindex="0"><code><span class="n">mujoco</span><span class="o">.</span><span class="n">__version__</span></code></pre></div>
+<h2 id="step-3">03　离线构造一个规划请求</h2>
+<p>实例化请求时还没有向机器人发送数据。检查字段名和类型，下一步只填规划组。</p>
+<div class="cell" id="cell-17"><span>In [17]</span><pre tabindex="0"><code><span class="kn">from</span><span class="w"> </span><span class="nn">moveit_msgs.srv</span><span class="w"> </span><span class="kn">import</span> <span class="n">GetMotionPlan</span></code></pre></div>
+<div class="cell" id="cell-18"><span>In [18]</span><pre tabindex="0"><code><span class="n">req</span> <span class="o">=</span> <span class="n">GetMotionPlan</span><span class="o">.</span><span class="n">Request</span><span class="p">()</span></code></pre></div>
+<div class="cell" id="cell-19"><span>In [19]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span><span class="o">.</span><span class="n">get_fields_and_field_types</span><span class="p">()</span></code></pre></div>
+<div class="cell" id="cell-20"><span>In [20]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span><span class="o">.</span><span class="n">group_name</span> <span class="o">=</span> <span class="s1">&#39;panda_arm&#39;</span></code></pre></div>
+<p>输出组名并核对。之后需要把这份请求交给 ROS 客户端。</p>
+<div class="cell" id="cell-21"><span>In [21]</span><pre tabindex="0"><code><span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span><span class="o">.</span><span class="n">group_name</span></code></pre></div>
+<div class="cell" id="cell-22"><span>In [22]</span><pre tabindex="0"><code><span class="k">assert</span> <span class="n">req</span><span class="o">.</span><span class="n">motion_plan_request</span><span class="o">.</span><span class="n">group_name</span> <span class="o">==</span> <span class="s1">&#39;panda_arm&#39;</span></code></pre></div>
 <h2 id="step-4">改一个参数</h2>
 <p>把包名替换为 moveit_setup_assistant，找出它的安装位置。</p>
 <p><strong>验收</strong>　能指出 MoveIt 核心库、Panda 配置和自编译示例各自由哪个前缀提供。</p>
