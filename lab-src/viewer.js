@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Kinematics } from './upstream/kinematics.ts';
 import spec from '../docs/lab/models/panda/robot.json';
 import lessons from './lessons.json';
+import {interactive} from './live.js';
 
 const $ = id => document.getElementById(id);
 const buttons = selector => [...document.querySelectorAll(selector)];
@@ -201,15 +202,15 @@ async function main(){
   if(!lesson)throw Error('找不到对应章节');
   $('title').textContent=lesson.title;
   $('note').textContent=lesson.tip;
-  $('source').textContent=(d.sample?'Humble 示例':location.hash?'本次运行快照':'示例姿态')+' · 仅预览';
+  $('source').textContent=(d.sample?'Humble 示例':location.hash?'本章数据':'示例姿态')+' · 仅预览';
   const {tracks,seams}=tracksFor(d), moving=tracks.length>0;
   const demo=moving&&!d.paths&&m!=='ease';
   const canEdit=['axes','model','feedback'].includes(m);
   const far=d.target?xyz(d.target):m==='partial'?xyz(d.points.at(-1)):null;
   const points=(d.points||[]).map(xyz);
   const trajectoryBox=new T.Box3().setFromPoints(tracks.flatMap(t=>t.line.map(vec)));
-  const centre=trajectoryBox.getCenter(new T.Vector3()).toArray();
-  const span=Math.max(.012,trajectoryBox.getSize(new T.Vector3()).length());
+  let centre=trajectoryBox.getCenter(new T.Vector3()).toArray();
+  let span=Math.max(.012,trajectoryBox.getSize(new T.Vector3()).length());
   const choices={
     frames:['基座系','法兰系'],window:['窄窗口','宽窗口'],payload:['世界固定','手爪附着'],
     compare:d.labels,action:['执行前','计划','执行后'],timing:['15%','60%'],
@@ -230,7 +231,7 @@ async function main(){
   }
   function view(name){
     cam=name;
-    const close=kin.fk(angles()).p;
+    const close=kin.fk(live.active?live.q:angles()).p;
     const target=name==='detail'?centre:name==='close'?close:name==='fit'?[.15,0,far[2]/2]:[.13,0,.44];
     const dir={top:[0,-.0001,1],side:[1,0,0],fit:[1,-2,.25],detail:[1,-.26,.42]}[name]||[1.45,-1.9,1.05];
     const dist=name==='detail'?span*2.23:name==='close'?.62:name==='fit'?far[2]*1.9:name==='top'?2.18:2.05;
@@ -300,6 +301,7 @@ async function main(){
     last=performance.now();playing=true;$('play').textContent='Ⅱ 暂停';request();
   };
   $('reset').onclick=()=>{
+    live.reset();
     stop();choice=initial;clock=0;joint=m==='model'?3:0;qLocal=[...(d.q||ready)];
     buttons('input[type=checkbox]').forEach(el=>el.checked=el.id!=='xray');
     $('rate').value='1';view(m==='far'?'fit':'home');
@@ -342,23 +344,44 @@ async function main(){
     if($('axes').checked){
       axes(new T.Matrix4(),.16);
       if(m==='frames'){
-        if($('flange').checked)axes(ros(d.flange),.105,'法');
-        if($('hand').checked)axes(ros(d.hand),.18,'手');
+        if(live.active||$('flange').checked)axes(live.active?pose({p:f.ee.p,R:f.links[7].R}):ros(d.flange),.105,'法');
+        if(live.active||$('hand').checked)axes(live.active?pose(f.ee):ros(d.hand),.18,'手');
       }else axes(pose(f.ee),.092);
       if(m!=='frames'){
-        const p=f.jointPos[joint],axis=f.jointAxis[joint];
-        arrow(plus(p,axis,-.07),plus(p,axis,.145),purple,'J'+(joint+1));
+        const j=live.active?live.joint:joint;
+        const p=f.jointPos[j],axis=f.jointAxis[j];
+        arrow(plus(p,axis,-.07),plus(p,axis,.145),purple,'J'+(j+1));
         dot(p,purple);
       }
     }
   }
   function draw(now){
     pending=false;
+    if(live.active){
+      const f=kin.frames(live.q);
+      renderRobot(f,null);
+      if(live.goal){
+        const p=live.goal.p;
+        stroke([f.ee.p,p],live.ok?orange:red,2,[4,3]);
+        dot(p,live.ok?orange:red,9,false);
+        if(!live.ok)label(p,'未收敛',red);
+      }
+      if(m==='jac'){
+        const j=live.joint,J=kin.jacobian(live.q).J;
+        const v=[J[j],J[j+7],J[j+14]];
+        if(Math.hypot(...v)>1e-8)arrow(f.ee.p,plus(f.ee.p,v,.5),orange,'Δp');
+      }
+      dot(f.ee.p,blue,4.5);
+      live.update(live.q,f.ee,null,m);
+      $('space').dataset.ready='true';
+      return;
+    }
     if(playing){
       clock=Math.min(end(),clock+Math.max(0,now-last)*.001*Number($('rate').value));last=now;
       if(clock>=end())stop();else request();
     }
     const q=angles(), f=kin.frames(q), hand=f.ee.p, tr=current(), index=trackIndex();
+    live.update(q,f.ee,moving?clock:null,m);
     let ref=tr?.q[0]||d.snapshots?.[0]||d.q||ready;
     if(m==='timing')ref=sample(tracks[1-index],clock);
     if(m==='action')ref=d.before;
@@ -370,7 +393,7 @@ async function main(){
     });
     const [low,high]=d.limits?.[joint]||[spec.lower[joint],spec.upper[joint]];
     if(canEdit){
-      $('angle').min=low;$('angle').max=high;$('angle').value=q[joint];
+      $('angle').min=Math.ceil(low*1000)/1000;$('angle').max=Math.floor(high*1000)/1000;$('angle').value=q[joint];
       $('tuneLabel').textContent='J'+(joint+1)+' · '+q[joint].toFixed(3)+' rad';
     }
     const color=m==='detour'?(choice?green:red):palette[index];
@@ -485,6 +508,32 @@ async function main(){
     $('metric').style.color=m==='detour'&&!warn?green:'';
     $('space').dataset.ready='true';
   }
+  const live=interactive({
+    kin,angles,request,sample:d.sample,
+    limits:d.limits||spec.lower.map((v,i)=>[v,spec.upper[i]]),
+    enter(){
+      stop();$('eye').textContent='自由构型';
+      view('home');
+    },
+    exit(){
+      $('eye').textContent='';
+      view(m==='far'?'fit':'home');
+    },
+    curve(positions,times,speeds){
+      if(m!=='ease'||times.at(-1)<=0)return;
+      const fraction=clock/end();
+      const changed=Math.abs(d.time.at(-1)-times.at(-1))>1e-9||Math.abs(d.j1.at(-1)-positions.at(-1))>1e-9;
+      d.time=times;d.j1=positions;d.speed=speeds;
+      tracks[0]=tracksFor(d).tracks[0];
+      const box=new T.Box3().setFromPoints(tracks[0].line.map(vec));
+      centre=box.getCenter(new T.Vector3()).toArray();
+      span=Math.max(.012,box.getSize(new T.Vector3()).length());
+      clock=(changed&&!playing&&fraction===0?1:fraction)*end();
+      if(live.active)live.reset();
+      if(cam==='detail')view('detail');
+      request();
+    }
+  });
   try {await setup();} catch {renderer=null;}
   $('load').hidden=true;
   if(!renderer)$('source').textContent+=' · 骨架';

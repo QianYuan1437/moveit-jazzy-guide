@@ -69,22 +69,69 @@ footer{border-top:1px solid var(--line);padding:11px 14px;flex-wrap:wrap;gap:6px
  footer{padding:7px 8px;gap:4px}footer button,footer select{padding:4px 6px;font-size:11px}#play{min-width:55px}
  #scrub{order:5;flex-basis:100%}#time{margin-left:auto;font-size:11px}#seek{order:6}
 }
+#switch{display:flex;gap:3px;margin-left:auto}
+#switch button[aria-pressed=true]{background:#135cbd;border-color:#135cbd;color:white}
+#reset{margin:0}
+main.free #board{grid-template-columns:minmax(0,1fr) 266px}
+#livePanel{gap:7px}
+.sliderRow{display:grid;grid-template-columns:24px minmax(50px,1fr) 56px;gap:6px;align-items:center;font-size:12px}
+.sliderRow output{font:12px ui-monospace,monospace;text-align:right;color:#104e9f}
+.sliderRow input{height:20px}
+#tgt input{accent-color:#c26410}
+#tgt output{color:#a14d00}
+.liveHeading{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#314963;font-size:12px;font-weight:650}
+#anchor{font-size:11px;padding:2px 5px}
+#jointSet,#tgt{display:grid;gap:4px}
+#livePanel p{margin:0;color:var(--gray);font-size:12px}
+#math{border-top:1px solid var(--line);background:#f7faff;display:grid;grid-template-columns:1fr 1.15fr;gap:4px 18px;padding:9px 15px;font-size:12px}
+#math strong{color:#145cae;font-size:12px}
+#math output{font:12px/1.65 ui-monospace,monospace;display:block;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#math [data-bad=true],#status[data-bad=true]{color:#a83d14}
+#status{grid-column:1/-1;color:#076448;padding-top:5px;border-top:1px solid var(--line);line-height:1.5}
+#status span{overflow-wrap:anywhere}
+#connection{font-weight:700;margin-right:7px}
+main.free #angles,main.free #lesson,main.free footer,main.free #pathLabel,main.free [data-cam=detail],main.free [data-cam=fit],main.free .buttons label:has(#ghost,#box,#trail){display:none}
+main:not(.free) #livePanel{display:none}
+@media(max-width:760px){
+ #eye,header .badge{display:none}header{gap:5px;padding:6px}#switch button,#reset{font-size:12px;padding:4px 6px}
+ main.free #board{grid-template-columns:minmax(0,1fr) 209px}
+ #math{padding:7px 9px;gap:4px 8px}#math output{font-size:11px}
+}
+@media(max-width:570px){
+ main{min-height:748px}
+ header h1{width:100%}#switch{margin:0}#reset{margin-left:auto}
+ #livePanel{display:flex;max-height:225px;gap:3px}
+ #jointSet,#tgt{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 10px}
+ .sliderRow{grid-template-columns:18px minmax(35px,1fr) 43px;gap:3px}
+ .sliderRow output{font-size:11px}
+ #livePanel p{display:none}
+ #math{font-size:11px}#math strong{font-size:11px}
+ #math output{line-height:1.35}#fkOrient{display:none!important}
+}
 </style>
 <main>
-<header><span class="badge">PANDA · 7 轴</span><h1 id="title">三维观察</h1><span id="eye"></span><button id="reset">复位</button></header>
+<header><span class="badge">PANDA · 7 轴</span><h1 id="title">三维观察</h1><span id="eye"></span><div id="switch"><button id="lessonTab" aria-pressed="true">章节实验</button><button id="liveTab" aria-pressed="false">联动练习</button></div><button id="reset">复位</button></header>
 <div id="board">
 <div id="space">
 <canvas id="gl"></canvas><canvas id="glass" aria-label="三维机械臂。拖动旋转，滚轮或双指缩放"></canvas>
 <div class="tools"><button data-cam="home">斜视</button><button data-cam="top">俯视</button><button data-cam="side">YZ</button><button data-cam="close">末端</button><button data-cam="fit" hidden>全景</button></div>
 <div id="legend"><b style="color:#cf3b45">X</b><b style="color:#078358">Y</b><b style="color:#235fd5">Z</b><span id="pathLabel"></span></div>
 <div id="hint">拖动旋转 · 滚轮缩放</div><div id="load">正在加载机械臂…</div></div>
-<aside>
+<aside id="lesson">
 <div class="opt" id="choices"></div>
 <div><div class="caption" id="xyzlabel">手爪原点 · 基座系 / mm</div><div class="numbers" id="xyz"></div></div>
 <div id="metric" aria-live="off"></div>
 <div id="tuneBox"><div id="angles"><div class="caption">关节角 / rad · 点击选轴</div><div id="joint"></div></div>
 <label id="tune" hidden><span id="tuneLabel"></span><input type="range" id="angle" aria-label="调整选中关节" step="0.001"></label></div>
 <p id="note"></p>
+</aside>
+<aside id="livePanel">
+<div class="liveHeading">① 拖关节看正解 · rad</div>
+<div id="jointSet"></div>
+<div class="liveHeading">② 平移目标 · mm<button id="anchor">以此为零点</button></div>
+<div id="tgt"></div>
+<p>沿基座轴移动橙色目标，保持手爪朝向。蓝点是当前手爪。逆解未收敛时，保留上次姿态。</p>
+<p id="deltaInfo"></p>
 </aside>
 </div>
 <div class="buttons">
@@ -101,6 +148,11 @@ footer{border-top:1px solid var(--line);padding:11px 14px;flex-wrap:wrap;gap:6px
 <span id="time"></span><select id="rate" aria-label="播放速度"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
 <div id="seek"></div>
 </footer>
+<section id="math">
+<div><strong>FK · 手爪在基座系 / mm</strong><output id="fkPos"></output><output id="fkOrient"></output></div>
+<div><strong id="ikLabel">IK · LM 数值逆解 / rad</strong><output id="ikQ"></output><output id="residual"></output></div>
+<div id="status"><span id="connection">浏览器计算</span><span id="echo">仅几何演示，不含碰撞检测，不发送运动指令。</span></div>
+</section>
 </main>
 <!--GEOMETRY-->
 <!--SCRIPT-->

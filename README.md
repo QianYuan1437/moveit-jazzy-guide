@@ -10,7 +10,7 @@
 
 ## Notebook
 
-[18 节逐行练习](https://qianyuan1437.github.io/moveit-jazzy-guide/?ros=humble#notebooks)与七章阅读手册互相链接。全套 2,290 个代码格，每格一行命令。每行前有独立的中文讲解，解释调用来源、参数、单位和预期结果。网页预览默认展开答案，勾选「先自己预测」后可逐格揭晓。在本机用 Shift + Enter 运行，核对实际输出后再做章末实验。GitHub Pages 提供只读网页与下载，本机 JupyterLab 负责运行和保存。Notebook 目前针对 Ubuntu 22.04、ROS 2 Humble 和 Python 3.10。
+[18 节逐行练习](https://qianyuan1437.github.io/moveit-jazzy-guide/?ros=humble#notebooks)与七章阅读手册互相链接。全套 2,725 个代码格，每格一行命令。每行前有独立的中文讲解，解释调用来源、参数、单位和预期结果。网页预览默认展开答案，勾选「先自己预测」后可逐格揭晓。在本机用 Shift + Enter 运行，核对实际输出后再做章末实验。GitHub Pages 提供只读网页与下载，本机 JupyterLab 负责运行和保存。Notebook 目前针对 Ubuntu 22.04、ROS 2 Humble 和 Python 3.10。
 
 | 阶段 | 实践目标 |
 | --- | --- |
@@ -26,10 +26,10 @@
 
 ```bash
 source /opt/ros/humble/setup.bash
-python -m pip install 'notebook>=7,<8' ipykernel numpy scipy matplotlib pandas mujoco PyYAML lark ipympl ipywidgets
+python -m pip install 'notebook>=7,<8' ipykernel numpy scipy matplotlib pandas mujoco PyYAML lark ipympl ipywidgets 'anywidget>=0.11,<1'
 python -m ipykernel install --sys-prefix --name moveit-mujoco --display-name 'Python (mujoco + MoveIt)'
 mkdir -p ~/MoveIt/src
-cp -n docs/notebooks/*.ipynb docs/notebooks/panda-view.html ~/MoveIt/
+cp -n docs/notebooks/*.ipynb docs/notebooks/panda-view.html docs/notebooks/panda-live.js ~/MoveIt/
 cp -rn docs/examples/jazzy_panda_lab ~/MoveIt/src/
 cd ~/MoveIt
 colcon build --symlink-install --packages-select jazzy_panda_lab --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3
@@ -50,9 +50,12 @@ python -m notebook --no-browser --ip=127.0.0.1 --port=8888 --ServerApp.port_retr
 18 章共 26 个三维视图。先试试[旋转法兰和手爪坐标系](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/04-fk.html#scene-frames)、[观察两个笛卡尔路点](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/07-cartesian.html#scene-cart)和[对照三段绕行](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/17-detour.html#scene-detour)。拖动画面旋转，滚轮或双指缩放。红、绿、蓝分别代表 X、Y、Z，紫色标出选中的关节轴。坐标读数跟踪 `panda_hand` 原点。
 
 - 网页直接显示一轮 Humble 练习的样例。点击「路径特写」单独查看手爪路径，网格标注每格的毫米数。点击「斜视」回到整机。
-- 本机视图读取当前运行的数据快照。修改参数后，重算相关变量，再运行对应三维观察小节。拖动界面只改变预览。视图不会向 ROS 发送命令。
+- 在三维图上方点「联动练习」，拖动七个关节可查看手爪位置和四元数。拖动 X、Y、Z 时，系统保持朝向，用 LM 迭代求几何逆解。橙色为目标，蓝色为当前手爪。未收敛时保留上一次的姿态。点「章节实验」返回原数据。
+- 本机从第一格运行到控件出现，之后无需重跑。第 00 章的两只滑块还会更新回放曲线。第 04、05 章请先进入联动练习，完成观察后再释放 ROS 资源。服务可用时，Python 同时调用 MoveIt 正解和带碰撞检查的逆解，状态栏会显示 MoveIt 的返回值。第 16 章用 MuJoCo 重新计算手爪位置。
+- 例如第 04 章可以读取 `live_frames.state['q']`、`live_frames.state['xyz']`、`live_frames.state['ik']` 和 `live_frames.report`。尝试在新格中运行 `live_frames.command = [0.3, -0.785, 0, -2.356, 0, 1.571, 0.785]`，让 Python 驱动滑块。角度用弧度，位置用米，画面用毫米。每个视图有独立的控件名，写在对应的显示格中。
+- 网页在浏览器计算几何解。本机控件会在滑动时合并连续事件，松手后保留最终值。状态栏显示「Python 已同步」后再读变量。控件不会改写原始反馈、自动重做规划或发送运动指令。原有代码格中的表格与打印值仍保留执行时的结果。
 - 有规划轨迹时，前后按钮跳到采样点，播放按返回时间在相邻关节位置之间做线性插值。两端构型之间的示意过渡不包含规划或碰撞检验。实际状态以本章的反馈和校验结果为准。
-- 单独下载 Notebook 时，把[离线查看器](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/panda-view.html)另存为 `panda-view.html`，放在 Jupyter 服务根目录。全部章节共用这个文件。浏览器无法使用 WebGL 2 时显示三维骨架。
+- 单独下载 Notebook 时，将 [panda-view.html](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/panda-view.html) 和 [panda-live.js](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/panda-live.js) 一起保存到课程目录，并将该目录作为 Jupyter 服务根目录。全部章节共用这两个文件。浏览器无法使用 WebGL 2 时显示三维骨架。
 
 ### 第一次运行时怎样看结果
 
@@ -81,7 +84,7 @@ python -m notebook --no-browser --ip=127.0.0.1 --port=8888 --ServerApp.port_retr
 
 修改课程时编辑 `docs/notebooks/*.ipynb`，清除运行输出，再在安装了 Pygments 和 nbformat 的 Python 环境执行 `python scripts/render_notebooks.py`。每个代码格的前一格须为 Markdown，元数据 `explanation_for` 指向对应代码格的 ID。脚本会检查编号、讲解与代码的对应关系、单行语法和输出，再生成目录和静态网页。个人练习请保留在仓库外。
 
-三维视图的源码位于 `lab-src/viewer.js` 和 `lab-src/viewer.html`，章节映射在 `lab-src/lessons.json`。运行 `npm ci` 和 `npm run build:viewer`，将 Three.js、Panda 网格与许可打包到同一 HTML 文件。模型复用仓库中的 IK-Show 资源，手爪原点按本课 URDF 设置。要更新网页样例，先将整套执行结果保存到仓库外的独立目录，再运行 `python scripts/capture_scenes.py /path/to/executed docs/notebooks/scenes.json`，核对导出的样例字段后重新生成网页。
+三维视图的源码位于 `lab-src/viewer.js`、`lab-src/live.js` 和 `lab-src/viewer.html`，anywidget 通信模块位于 `docs/notebooks/panda-live.js`，章节映射在 `lab-src/lessons.json`。运行 `npm ci` 和 `npm run build:viewer`，将 Three.js、Panda 网格与许可打包到同一 HTML 文件。模型复用仓库中的 IK-Show 资源，手爪原点按本课 URDF 设置。要更新网页样例，先用 nbclient 执行整套课程，保留 widget 元数据，将结果保存到仓库外的独立目录，再运行 `python scripts/capture_scenes.py /path/to/executed docs/notebooks/scenes.json`，核对导出的样例字段后重新生成网页。
 
 ## 机械臂实验室
 

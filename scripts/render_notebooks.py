@@ -141,6 +141,7 @@ def render(index, path, book):
 <a class="run" href="{link(path)}" target="_blank" rel="noreferrer">本机 JupyterLab ↗</a>
 <a href="./{path.name}" download>下载 .ipynb</a>
 <a href="./panda-view.html" download>下载三维查看器</a>
+<a href="./panda-live.js" download>下载内核通信脚本</a>
 <a href="https://docs.ros.org/en/humble/p/rclpy/">rclpy 官方参考 ↗</a>
 <a href="https://docs.ros.org/en/humble/p/moveit_msgs/">MoveIt 消息与服务 ↗</a>
 </aside>
@@ -150,7 +151,7 @@ def render(index, path, book):
 <details class="jump"><summary>本章目录 · {count} 格</summary><nav>{''.join(steps)}</nav></details>
 <a id="resume-cell" hidden></a>
 <div class="views"><strong>三维观察</strong>{''.join(jumps)}</div>
-<p class="notice">网页版可直接操作本章样例。在 Jupyter 中运行对应单元格，即可查看自己的计算结果。<a href="./panda-view.html" download>下载离线查看器</a></p>
+<p class="notice">点「联动练习」，拖动关节或 XYZ 目标，浏览器会即时重算正逆解。本机 Jupyter 还会同步 Python 状态。单独下载课程时请一起保存 <a href="./panda-view.html" download>panda-view.html</a> 和 <a href="./panda-live.js" download>panda-live.js</a>。</p>
 {chr(10).join(body)}
 <label class="finish"><input type="checkbox" data-book="{path.stem}"> 已完成本节实验与自测</label>
 <nav class="chapter-nav">{previous}<a href="../?ros=humble#notebooks">全部练习</a>{following}</nav>

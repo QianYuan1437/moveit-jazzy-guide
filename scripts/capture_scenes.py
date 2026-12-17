@@ -1,7 +1,6 @@
 """Extract the viewer payloads from a complete, separately executed course."""
 import json
 from pathlib import Path
-import re
 import sys
 from urllib.parse import unquote
 
@@ -21,13 +20,18 @@ def compact(obj):
 def capture(directory):
     scenes = {}
     for f in sorted(directory.glob("[0-9][0-9]-*.ipynb")):
-        for cell in json.loads(f.read_text(encoding="utf8"))["cells"]:
+        book = json.loads(f.read_text(encoding="utf8"))
+        models = book["metadata"]["widgets"]["application/vnd.jupyter.widget-state+json"]["state"]
+        for cell in book["cells"]:
             mode = cell["metadata"].get("scene")
             if not mode:
                 continue
-            html = "".join(cell["outputs"][0]["data"]["text/html"])
-            fragment = re.search(r'src="/files/panda-view.html#([^"]+)"', html)
-            data = json.loads(unquote(fragment[1]))
+            view = cell["outputs"][0]["data"]["application/vnd.jupyter.widget-view+json"]
+            url = models[view["model_id"]]["state"]["scene"]
+            prefix = "/files/panda-view.html#"
+            if not url.startswith(prefix):
+                raise ValueError(f"Unexpected widget source in {f}")
+            data = json.loads(unquote(url[len(prefix):]))
             if data["mode"] != mode or mode in scenes:
                 raise ValueError(f"Unexpected or duplicate scene {mode} in {f}")
             scenes[mode] = compact(data)
