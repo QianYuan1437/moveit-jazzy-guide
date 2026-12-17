@@ -44,13 +44,24 @@
 
   const resume = document.getElementById('resume-cell');
   if (resume) {
+    const predict = document.getElementById('predict');
+    const answers = document.querySelectorAll('.reader .expected');
+    function setPredictionMode() {
+      for (const answer of answers) answer.open = !predict.checked;
+    }
+    try { predict.checked = localStorage.getItem(key + ':predict') === 'yes'; } catch {}
+    setPredictionMode();
+    predict.addEventListener('change', () => {
+      setPredictionMode();
+      try { localStorage.setItem(key + ':predict', predict.checked ? 'yes' : 'no'); } catch {}
+    });
     const pageKey = key + ':' + location.pathname;
-    const cells = [...document.querySelectorAll('.reader .cell')];
+    const cells = [...document.querySelectorAll('.reader .line-unit')];
     const headings = [...document.querySelectorAll('.reader article h2')];
     const links = [...document.querySelectorAll('.steps nav a')];
     try {
       const saved = document.getElementById(localStorage.getItem(pageKey));
-      if (saved?.classList.contains('cell')) {
+      if (saved?.classList.contains('line-unit')) {
         resume.href = '#' + saved.id;
         resume.textContent = '继续阅读 · 第 ' + saved.id.slice(5) + ' 格 ↓';
         resume.hidden = false;

@@ -10,7 +10,7 @@
 
 ## Notebook
 
-[18 节逐行练习](https://qianyuan1437.github.io/moveit-jazzy-guide/?ros=humble#notebooks)与七章阅读手册互相链接。每格只有一条命令，最多连续四格就有一段提示。用 Shift + Enter 运行，先读返回值，再尝试本节末尾的参数实验。GitHub Pages 提供只读网页与下载，本机 JupyterLab 负责运行和保存。Notebook 目前针对 Ubuntu 22.04、ROS 2 Humble 和 Python 3.10。
+[18 节逐行练习](https://qianyuan1437.github.io/moveit-jazzy-guide/?ros=humble#notebooks)与七章阅读手册互相链接。全套 2,092 个代码格，每格一行命令。每行前有独立的中文讲解，解释调用来源、参数、单位和预期结果。网页预览默认展开答案，勾选「先自己预测」后可逐格揭晓。在本机用 Shift + Enter 运行，核对实际输出后再做章末实验。GitHub Pages 提供只读网页与下载，本机 JupyterLab 负责运行和保存。Notebook 目前针对 Ubuntu 22.04、ROS 2 Humble 和 Python 3.10。
 
 | 阶段 | 实践目标 |
 | --- | --- |
@@ -45,6 +45,13 @@ export ROS_LOCALHOST_ONLY=1
 python -m notebook --no-browser --ip=127.0.0.1 --port=8888 --ServerApp.port_retries=0
 ```
 
+### 第一次运行时怎样看结果
+
+1. 格号按章节固定编号。例如[第 06 章第 67 格](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/06-joint-plan.html#cell-67)解释怎样给第一关节设置名称。Jupyter 左侧的执行次数随运行顺序变化。
+2. 赋值之后，结果留在当前内核。想查看对象时，可以在下一格直接写变量名。断言通过时没有额外输出，失败时会显示 AssertionError。
+3. 规划时长、轨迹点数和逆解可能随配置和随机采样改变。重点对照单位、返回码和验收条件。例如[第 07 章](https://qianyuan1437.github.io/moveit-jazzy-guide/notebooks/07-cartesian.html)需要同时核对 error_code 和 fraction。
+4. 切换模拟章节前先运行「释放本章的 ROS 资源」。如果只是在网页上阅读，可以从目录直接跳至感兴趣的小节。
+
 ### 直接使用 ROS 2 和 MoveIt 接口
 
 18 份 Notebook 都可以单独打开，从首格顺序运行。第 00 章用 ipywidgets、NumPy 和 pandas 画速度曲线，用 IPython 自带的 `%whos` 查看变量。第 01 章核对 Python 和 rclpy 的来源。第 02 章从官方 ROS 包索引找到 Panda 模型。其余章节把启动、请求、响应和清理都展开在本章内，无需下载课程自定义 Python 模块。
@@ -63,7 +70,7 @@ python -m notebook --no-browser --ip=127.0.0.1 --port=8888 --ServerApp.port_retr
 
 参阅 MoveIt Humble 的[运动规划接口](https://moveit.picknik.ai/humble/doc/examples/move_group_interface/move_group_interface_tutorial.html)、[场景增量和附着物](https://moveit.picknik.ai/humble/doc/examples/planning_scene_ros_api/planning_scene_ros_api_tutorial.html)与 [Pilz 规划器](https://moveit.picknik.ai/humble/doc/examples/pilz_industrial_motion_planner/pilz_industrial_motion_planner.html)。
 
-修改课程时编辑 `docs/notebooks/*.ipynb`，清除运行输出，再在安装了 Pygments 和 nbformat 的 Python 环境执行 `python scripts/render_notebooks.py`。脚本检查命令粒度、提示间隔与输出，再生成目录和静态网页。个人练习请保留在仓库外。
+修改课程时编辑 `docs/notebooks/*.ipynb`，清除运行输出，再在安装了 Pygments 和 nbformat 的 Python 环境执行 `python scripts/render_notebooks.py`。每个代码格的前一格须为 Markdown，元数据 `explanation_for` 指向对应代码格的 ID。脚本会检查编号、讲解与代码的对应关系、单行语法和输出，再生成目录和静态网页。个人练习请保留在仓库外。
 
 ## 机械臂实验室
 

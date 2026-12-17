@@ -15,8 +15,18 @@
 .cell { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 3.8rem; gap: .7rem; margin-block: 1.2rem; align-items: baseline; }
 .cell button { padding: .35rem .15rem; color: var(--brand); font-size: .76rem; background: var(--paper); border: 1px solid var(--line); border-radius: .45rem; cursor: pointer; }
 .cell button:hover { background: var(--soft); }
-.reader .cell, .reader article h2 { scroll-margin-top: 100px; }
-.reader .cell:target pre { border-color: var(--brand); }
+.reader .line-unit, .reader article h2 { scroll-margin-top: 100px; }
+.reader .line-unit:target pre { border-color: var(--brand); }
+.reader .line-unit { margin: 1.85rem 0; padding-top: .6rem; border-top: 1px solid var(--line); }
+.reader .line-label { font-size: .86rem; color: var(--brand); font-weight: 700; font-variant-numeric: tabular-nums; }
+.reader .line-unit p code { color: var(--ink); background: var(--surface); padding: .07rem .26rem; border-radius: .25rem; font-size: .9em; white-space: normal; }
+.reader .expected { margin: .65rem 0; padding: .5rem .9rem; background: var(--surface); border-radius: .55rem; }
+.reader .expected summary { cursor: pointer; color: var(--brand); font-size: .88rem; font-weight: 650; }
+.reader .expected p { font-size: .94rem; margin: .32rem 0 .15rem; }
+.reader .expected p code { background: var(--paper); }
+.reader .predict { cursor: pointer; display: flex; align-items: center; gap: .45rem; font-size: .91rem; margin-block: .8rem; }
+.reader .predict input { accent-color: var(--brand); }
+.reader .line-unit .cell { margin: .75rem 0 0; }
 .steps nav { overflow-y: auto; min-height: 0; position: relative; }
 .steps nav a[aria-current] { color: var(--brand); font-weight: 700; }
 .reader nav a small { display: block; opacity: .8; font-weight: 400; }

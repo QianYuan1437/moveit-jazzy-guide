@@ -21,16 +21,23 @@ legacy = {"01-environment": 1, "02-planning": 6, "03-collision": 9, "04-cpp": 12
 def validate(path):
     book = nbformat.read(path, as_version=4)
     nbformat.validate(book)
-    run = 0
-    for cell in book.cells:
+    count = 0
+    for i, cell in enumerate(book.cells):
         if re.search(r"\b(study|moveit_lab)\b|\blab\.|panda\.launch\.py|%vars\b", cell.source):
             raise ValueError(f"{path}:{cell.id} remove local workshop dependencies")
+        if "explanation_for" in cell.metadata:
+            if (cell.cell_type != "markdown" or i+1 == len(book.cells)
+                    or book.cells[i+1].cell_type != "code"
+                    or cell.metadata.explanation_for != book.cells[i+1].id):
+                raise ValueError(f"{path}:{cell.id} explanation is not paired with its command")
         if cell.cell_type != "code":
-            run = 0
             continue
-        run += 1
-        if run > 4:
-            raise ValueError(f"{path}:{cell.id} add a hint before the next step")
+        count += 1
+        if not i or book.cells[i-1].metadata.get("explanation_for") != cell.id:
+            raise ValueError(f"{path}:{cell.id} add a dedicated explanation immediately before this line")
+        note = book.cells[i-1].source
+        if not note.startswith(f"**第 {count:03d} 格 · ") or not note_pattern.fullmatch(note):
+            raise ValueError(f"{path}:{cell.id} check step number, explanation and expected result")
         code = cell.source
         if len(code.splitlines()) != 1 or len(code) > 96 or cell.outputs or cell.execution_count is not None:
             raise ValueError(f"{path}:{cell.id} expected one short, unexecuted line")
@@ -45,6 +52,13 @@ def validate(path):
     return book
 
 
+note_pattern = re.compile(r"\*\*(第 \d+ 格 · [^*]+)\*\*　(.+)\n\n\*\*预期结果\*\*　(.+)")
+
+
+def inline(text):
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", escape(text))
+
+
 def link(path):
     return f"http://127.0.0.1:8888/lab/tree/{path.name}"
 
@@ -56,11 +70,20 @@ def render(index, path, book):
     steps = []
     body = []
     count = 0
-    for cell in book.cells:
+    for i, cell in enumerate(book.cells):
+        if "explanation_for" in cell.metadata:
+            continue
         if cell.cell_type == "code":
             count += 1
+            label, explanation, result = note_pattern.fullmatch(book.cells[i-1].source).groups()
             code = highlight(cell.source, lexer, formatter).rstrip()
-            body.append(f'<div class="cell" id="cell-{count}"><span>In [{count}]</span><pre tabindex="0"><code>{code}</code></pre></div>')
+            body.append(
+                f'<section class="line-unit" id="cell-{count}" aria-label="{escape(label)}">'
+                f'<p class="line-label">{escape(label)}</p><p>{inline(explanation)}</p>'
+                f'<details class="expected" open><summary>预期结果</summary><p>{inline(result)}</p></details>'
+                f'<div class="cell"><span>In [{count}]</span><pre tabindex="0"><code>{code}</code></pre></div>'
+                '</section>'
+            )
             continue
         for paragraph in cell.source.split("\n\n"):
             text = escape(paragraph)
@@ -103,7 +126,8 @@ def render(index, path, book):
 <a href="https://docs.ros.org/en/humble/p/moveit_msgs/">MoveIt 消息与服务 ↗</a>
 </aside>
 <article>
-<p class="notice">网页预览 · 可单独复制每一行。运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<p class="notice">每行代码前都有中文讲解。可单独复制命令，运行和保存前请<a href="../?ros=humble#notebook-help">启动本机服务</a>。</p>
+<label class="predict"><input type="checkbox" id="predict"> 先自己预测，收起全部预期结果</label>
 <details class="jump"><summary>本章目录 · {count} 格</summary><nav>{''.join(steps)}</nav></details>
 <a id="resume-cell" hidden></a>
 {chr(10).join(body)}
@@ -112,7 +136,8 @@ def render(index, path, book):
 </article></main></body></html>
 """
     path.with_suffix(".html").write_text(page, encoding="utf-8")
-    keywords = sorted({word for c in book.cells for word in re.findall(r"[a-zA-Z_]\w{2,}", c.source)})
+    keywords = sorted({word for c in book.cells if "explanation_for" not in c.metadata
+                       for word in re.findall(r"[a-zA-Z_]\w{2,}", c.source)})
     return f"""<li data-topic="{info.id}" data-terms="{escape(' '.join(keywords))}">
 <input type="checkbox" data-book="{path.stem}" aria-label="完成 {title}">
 <a class="nb-title" href="./notebooks/{path.stem}.html"><b>{index:02d}</b> {title}<small>{count} 格</small></a>
